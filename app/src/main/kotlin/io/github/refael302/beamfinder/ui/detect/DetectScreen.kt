@@ -520,26 +520,35 @@ private fun SensitivityControls(
     onToggleAuto: () -> Unit,
 ) {
     var local by remember(sensitivity) { mutableFloatStateOf(sensitivity.toFloat()) }
-    Row(
+    Column(
         Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            local.roundToInt().toString(),
+            stringResource(R.string.setting_sensitivity),
             style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.width(28.dp),
         )
-        Slider(
-            value = local,
-            onValueChange = { local = it },
-            onValueChangeFinished = { onSensitivityCommit(local.roundToInt()) },
-            valueRange = AppSettings.SENSITIVITY_RANGE.first.toFloat()..AppSettings.SENSITIVITY_RANGE.last.toFloat(),
-            steps = AppSettings.SENSITIVITY_RANGE.last - AppSettings.SENSITIVITY_RANGE.first - 1,
-            modifier = Modifier.weight(1f),
-        )
-        OutlinedControl(onClick = onToggleAuto, selected = auto) {
-            Text(stringResource(R.string.detect_sensitivity_auto), style = MaterialTheme.typography.labelLarge)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                local.roundToInt().toString(),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.width(28.dp),
+            )
+            Slider(
+                value = local,
+                onValueChange = { local = it },
+                onValueChangeFinished = { onSensitivityCommit(local.roundToInt()) },
+                valueRange = AppSettings.SENSITIVITY_RANGE.first.toFloat()..AppSettings.SENSITIVITY_RANGE.last.toFloat(),
+                steps = AppSettings.SENSITIVITY_RANGE.last - AppSettings.SENSITIVITY_RANGE.first - 1,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedControl(onClick = onToggleAuto, selected = auto) {
+                Text(stringResource(R.string.detect_sensitivity_auto), style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }
