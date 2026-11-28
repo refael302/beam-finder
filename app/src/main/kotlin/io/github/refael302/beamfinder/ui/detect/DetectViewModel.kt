@@ -46,7 +46,7 @@ data class DetectSessionState(
     /** Expanded bottom control topic; null when all panels are collapsed. */
     val openPanel: DetectControlPanel? = null,
     /** When true, sensitivity tracks the strongest dazzle in the current auto session. */
-    val sensitivityAuto: Boolean = false,
+    val sensitivityAuto: Boolean = true,
     /** Guide Y while the user is dragging (persisted on release); null when idle. */
     val draggingGuideY: Float? = null,
 )
