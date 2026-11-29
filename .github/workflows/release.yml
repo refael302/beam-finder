@@ -47,7 +47,8 @@ jobs:
           body: |
             Beam Finder ${{ steps.apk.outputs.version }}
 
-            - Dim screen unlocks with a double-tap (was long-press)
+            - Sensitivity starts on Auto by default
+            - Sensitivity panel shows a title above the slider
 
             If you are on an earlier build: About → Check for update.
         env:
