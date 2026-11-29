@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.refael302.beamfinder"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.1.9"
+        versionCode = 11
+        versionName = "0.1.10"
     }
 
     // Stable key for GitHub sideload OTA. CI debug keystores are ephemeral per runner,
