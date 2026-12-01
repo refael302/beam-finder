@@ -31,7 +31,6 @@ import kotlin.math.ln
 /** Which bottom control panel is expanded on Detect (one at a time). */
 enum class DetectControlPanel {
     Sensitivity,
-    Locks,
     Actions,
     Advanced,
 }
@@ -39,8 +38,6 @@ enum class DetectControlPanel {
 /** Session-only Detect UI state (not persisted). */
 data class DetectSessionState(
     val linearZoom: Float = 0f,
-    val aeAwbLock: Boolean = false,
-    val focusLock: Boolean = false,
     val pocketActive: Boolean = false,
     val showDebug: Boolean = false,
     /** Expanded bottom control topic; null when all panels are collapsed. */
@@ -112,9 +109,7 @@ class DetectViewModel(
     /** Camera tuning derived from settings + session state (zoom on the locked physical lens). */
     fun cameraTuning(s: AppSettings, session: DetectSessionState) = CameraTuning(
         linearZoom = session.linearZoom,
-        lowExposure = s.lowExposure,
-        aeAwbLock = session.aeAwbLock,
-        focusLock = session.focusLock,
+        exposureLevel = s.exposureLevel,
     )
 
     /** Detect screen visible with camera permission: start calibration and audio. */
@@ -148,9 +143,12 @@ class DetectViewModel(
         _session.update { it.copy(linearZoom = (it.linearZoom + ln(clamped) * PINCH_SENSITIVITY).coerceIn(0f, 1f)) }
     }
 
-    fun toggleAeAwbLock() = _session.update { it.copy(aeAwbLock = !it.aeAwbLock) }
-
-    fun toggleFocusLock() = _session.update { it.copy(focusLock = !it.focusLock) }
+    /** Quick control: Normal -> Low -> Very low -> Normal (persisted; applied to the camera immediately). */
+    fun cycleExposureLevel() {
+        viewModelScope.launch {
+            repository.update { it.copy(exposureLevel = it.exposureLevel.next()) }
+        }
+    }
 
     fun toggleDebug() = _session.update { it.copy(showDebug = !it.showDebug) }
 

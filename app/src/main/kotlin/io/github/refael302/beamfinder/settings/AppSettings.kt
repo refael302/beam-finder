@@ -5,6 +5,23 @@ enum class BeepStyle { Pulse, Tone, Click }
 enum class CameraFacing { Back, Front }
 enum class AudioStream { Alarm, Media }
 
+/** Manual exposure bias level; [compensationIndex] is the single level -> camera index mapping. */
+enum class ExposureLevel {
+    Normal,
+    Low,
+    VeryLow;
+
+    /** Next level in the Normal -> Low -> VeryLow -> Normal cycle. */
+    fun next(): ExposureLevel = entries[(ordinal + 1) % entries.size]
+
+    /** Exposure compensation index for a device range [lower]..[upper] (always inside the range). */
+    fun compensationIndex(lower: Int, upper: Int): Int = when (this) {
+        Normal -> 0
+        Low -> lower / 2 // Int division rounds toward zero
+        VeryLow -> lower
+    }.coerceIn(lower, upper)
+}
+
 /**
  * Single source of truth for user settings. Property defaults here ARE the app defaults;
  * [SettingsRepository] falls back to [Default] for any missing key.
@@ -25,7 +42,7 @@ data class AppSettings(
      */
     val volume: Float = 1f,
     val audioStream: AudioStream = AudioStream.Alarm,
-    val lowExposure: Boolean = true,
+    val exposureLevel: ExposureLevel = ExposureLevel.VeryLow,
     /** Guide line vertical position, 0..1 of frame height */
     val guideLineY: Float = 0.5f,
     val guideLocked: Boolean = false,

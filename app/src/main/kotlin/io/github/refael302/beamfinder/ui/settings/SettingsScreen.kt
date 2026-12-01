@@ -68,13 +68,6 @@ fun SettingsScreen(
                 onChange = { v -> viewModel.update { it.copy(vibrate = v) } },
             )
 
-            SectionHeader(R.string.settings_section_camera)
-            SwitchRow(
-                title = stringResource(R.string.setting_low_exposure),
-                checked = s.lowExposure,
-                onChange = { v -> viewModel.update { it.copy(lowExposure = v) } },
-            )
-
             SectionHeader(R.string.settings_section_general)
             ChoiceRow(
                 title = stringResource(R.string.setting_language),

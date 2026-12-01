@@ -7,6 +7,7 @@ import io.github.refael302.beamfinder.settings.AudioStream
 import io.github.refael302.beamfinder.settings.BeamColor
 import io.github.refael302.beamfinder.settings.BeepStyle
 import io.github.refael302.beamfinder.settings.CameraFacing
+import io.github.refael302.beamfinder.settings.ExposureLevel
 
 @StringRes
 fun BeamColor.labelRes(): Int = when (this) {
@@ -31,6 +32,13 @@ fun CameraFacing.labelRes(): Int = when (this) {
 fun AudioStream.labelRes(): Int = when (this) {
     AudioStream.Alarm -> R.string.stream_alarm
     AudioStream.Media -> R.string.stream_media
+}
+
+@StringRes
+fun ExposureLevel.labelRes(): Int = when (this) {
+    ExposureLevel.Normal -> R.string.detect_exposure_normal
+    ExposureLevel.Low -> R.string.detect_exposure_low
+    ExposureLevel.VeryLow -> R.string.detect_exposure_very_low
 }
 
 @StringRes

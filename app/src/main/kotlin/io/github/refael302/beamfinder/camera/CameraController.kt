@@ -4,7 +4,6 @@ import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
-import android.util.Log
 import android.util.Size
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.Camera2CameraControl
@@ -14,10 +13,8 @@ import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
-import androidx.camera.core.SurfaceOrientedMeteringPointFactory
 import androidx.camera.core.UseCaseGroup
 import androidx.camera.core.ViewPort
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
@@ -28,6 +25,7 @@ import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import io.github.refael302.beamfinder.settings.CameraFacing
+import io.github.refael302.beamfinder.settings.ExposureLevel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.ExecutorService
@@ -39,12 +37,8 @@ import kotlin.coroutines.resumeWithException
 data class CameraTuning(
     /** 0..1 CameraX linear zoom on the bound physical lens (session only). */
     val linearZoom: Float = 0f,
-    /** Exposure compensation toward the minimum (from settings). */
-    val lowExposure: Boolean = true,
-    /** Lock auto-exposure and auto-white-balance. */
-    val aeAwbLock: Boolean = false,
-    /** Lock focus after a single AF scan. */
-    val focusLock: Boolean = false,
+    /** Exposure compensation level (from settings). */
+    val exposureLevel: ExposureLevel = ExposureLevel.VeryLow,
 )
 
 /**
@@ -61,7 +55,6 @@ class CameraController(private val context: Context) {
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
     private var tuning = CameraTuning()
-    private var appliedFocusLock: Boolean? = null
 
     /** The facing actually bound (may differ from the request if that camera is missing). */
     var boundFacing: CameraFacing? = null
@@ -109,7 +102,6 @@ class CameraController(private val context: Context) {
             .build()
 
         provider.unbindAll()
-        appliedFocusLock = null
         camera = provider.bindToLifecycle(owner, selector, group)
         boundFacing = if (facing == CameraFacing.Front) {
             if (hasFacing(provider, CameraSelector.LENS_FACING_FRONT)) CameraFacing.Front else CameraFacing.Back
@@ -123,7 +115,6 @@ class CameraController(private val context: Context) {
         provider?.unbindAll()
         camera = null
         boundFacing = null
-        appliedFocusLock = null
     }
 
     fun release() {
@@ -139,75 +130,38 @@ class CameraController(private val context: Context) {
         // Always push zoom: after screen off/on CameraX may reset hardware zoom while our
         // stored value is unchanged, so an equality check would skip the restore.
         cam.cameraControl.setLinearZoom(newTuning.linearZoom)
-        if (old.lowExposure != newTuning.lowExposure || old.aeAwbLock != newTuning.aeAwbLock) applyExposure(cam)
-        if (appliedFocusLock != newTuning.focusLock) applyFocus(cam)
+        if (old.exposureLevel != newTuning.exposureLevel) applyExposure(cam)
     }
 
-    /** Force-applies the current [tuning] (zoom/exposure/focus). Call on lifecycle START after resume. */
+    /** Force-applies the current [tuning] (zoom/exposure/AF). Call on lifecycle START after resume. */
     fun reapplyTuning() = applyAll()
 
     private fun applyAll() {
         val cam = camera ?: return
         cam.cameraControl.setLinearZoom(tuning.linearZoom)
         applyExposure(cam)
-        applyFocus(cam)
+        applyContinuousAf(cam)
     }
 
-    @OptIn(ExperimentalCamera2Interop::class)
     private fun applyExposure(cam: Camera) {
         val exposure = cam.cameraInfo.exposureState
         if (exposure.isExposureCompensationSupported) {
             val range = exposure.exposureCompensationRange
-            val index = if (tuning.lowExposure) {
-                (range.lower * LOW_EXPOSURE_FRACTION).toInt().coerceIn(range.lower, range.upper)
-            } else {
-                0.coerceIn(range.lower, range.upper)
-            }
-            cam.cameraControl.setExposureCompensationIndex(index)
-        }
-        // AE/AWB/AF via Camera2 interop — keep in one bundle (setCaptureRequestOptions replaces).
-        applyCaptureRequestOptions(cam)
-    }
-
-    private fun applyFocus(cam: Camera) {
-        appliedFocusLock = tuning.focusLock
-        if (tuning.focusLock) {
-            // Drop any forced CAF mode first so CameraX metering can switch to AF_AUTO + hold.
-            applyCaptureRequestOptions(cam)
-            // Single AF scan at the centre, then hold (no auto-cancel) = focus lock.
-            val point = SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(0.5f, 0.5f)
-            val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF)
-                .disableAutoCancel()
-                .build()
-            if (cam.cameraInfo.isFocusMeteringSupported(action)) {
-                cam.cameraControl.startFocusAndMetering(action)
-            } else {
-                Log.i(TAG, "Focus metering not supported on this camera (fixed focus?)")
-            }
-        } else {
-            // cancelFocusAndMetering alone leaves some OEMs (e.g. Galaxy S25) soft / fixed —
-            // explicitly request continuous AF as the unlocked default.
-            cam.cameraControl.cancelFocusAndMetering()
-            applyCaptureRequestOptions(cam)
+            cam.cameraControl.setExposureCompensationIndex(
+                tuning.exposureLevel.compensationIndex(range.lower, range.upper),
+            )
         }
     }
 
-    /**
-     * Camera2 request options for AE/AWB lock and (when unlocked) continuous AF.
-     * [Camera2CameraControl.setCaptureRequestOptions] replaces the whole bundle, so every
-     * caller that touches these keys must rebuild AE + AWB + optional AF together.
-     */
+    /** Forces continuous autofocus (some OEMs, e.g. Galaxy S25, stay soft/fixed without an explicit mode). */
     @OptIn(ExperimentalCamera2Interop::class)
-    private fun applyCaptureRequestOptions(cam: Camera) {
-        val builder = CaptureRequestOptions.Builder()
-            .setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, tuning.aeAwbLock)
-            .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, tuning.aeAwbLock)
-        if (!tuning.focusLock) {
-            continuousAfMode(cam)?.let { mode ->
-                builder.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, mode)
-            }
-        }
-        Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(builder.build())
+    private fun applyContinuousAf(cam: Camera) {
+        cam.cameraControl.cancelFocusAndMetering()
+        val mode = continuousAfMode(cam) ?: return
+        val options = CaptureRequestOptions.Builder()
+            .setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, mode)
+            .build()
+        Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(options)
     }
 
     /** Best supported continuous AF mode, or null on fixed-focus cameras. */
@@ -324,9 +278,6 @@ class CameraController(private val context: Context) {
     class NoCameraException : Exception("No camera available")
 
     private companion object {
-        const val TAG = "CameraController"
         val ANALYSIS_SIZE = Size(1280, 720)
-        /** 1.0 = full way to the minimum exposure compensation. */
-        const val LOW_EXPOSURE_FRACTION = 1.0f
     }
 }

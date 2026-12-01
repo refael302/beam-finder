@@ -24,11 +24,11 @@
     <string name="detect_zoom">Zoom</string>
     <string name="detect_sensitivity_auto">Auto</string>
     <string name="detect_panel_sensitivity">Sensitivity</string>
-    <string name="detect_panel_locks">Locks</string>
     <string name="detect_panel_actions">Actions</string>
     <string name="detect_panel_advanced">Advanced</string>
-    <string name="detect_lock_exposure">Lock exposure</string>
-    <string name="detect_lock_focus">Lock focus</string>
+    <string name="detect_exposure_normal">Exposure: Normal</string>
+    <string name="detect_exposure_low">Exposure: Low</string>
+    <string name="detect_exposure_very_low">Exposure: Very low</string>
     <string name="detect_calibrate">Calibrate</string>
     <string name="detect_pocket">Dim screen</string>
     <string name="detect_pocket_unlock_hint">Double-tap to unlock</string>
@@ -42,13 +42,11 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_feedback">Feedback</string>
-    <string name="settings_section_camera">Camera</string>
     <string name="settings_section_general">General</string>
     <string name="setting_sensitivity">Sensitivity</string>
     <string name="setting_beep_style">Beep style</string>
     <string name="setting_vibrate">Vibrate</string>
     <string name="setting_audio_stream">Audio stream</string>
-    <string name="setting_low_exposure">Low exposure</string>
     <string name="setting_language">Language</string>
 
     <string name="color_red">Red</string>
@@ -126,8 +124,8 @@
     <string name="help_detect_zoom">Vertical slider on the lower right of the preview: up zooms in, down zooms out (camera digital crop on one fixed lens — the phone will not switch cameras). Pinch on the preview also adjusts this value.</string>
     <string name="help_detect_sensitivity">Opens the Sensitivity panel with the session slider. Higher values detect weaker beams sooner.</string>
     <string name="help_detect_sensitivity_auto">Tunes sensitivity from the strongest dazzle in the current session. After 30 seconds without a dazzle, a new session starts.</string>
-    <string name="help_detect_lock_exposure">Under Locks: locks auto-exposure and white balance so lighting stays stable while you aim.</string>
-    <string name="help_detect_lock_focus">Under Locks: off = continuous autofocus (default). On = one focus pass, then hold.</string>
+    <string name="help_detect_exposure_title">Exposure button</string>
+    <string name="help_detect_exposure">Above the topic buttons: each tap cycles exposure Normal, Low, Very low. Lower exposure reduces bloom from bright beams so a stronger dazzle can still measure higher. Applies immediately and is remembered.</string>
     <string name="help_detect_calibrate">Under Actions: recalibrates ambient baseline. Keep the beam out of view while calibrating.</string>
     <string name="help_detect_pocket">Under Actions: dims the screen and hides system bars for discreet use. The level meter and guide line stay visible. Double-tap to unlock.</string>
     <string name="help_detect_debug">Under Advanced: shows raw detection metrics on the preview for diagnostics.</string>
@@ -136,6 +134,5 @@
     <string name="help_setting_beep_style">Sound style used when a beam is detected.</string>
     <string name="help_setting_audio_stream">Alarm stream (can play over silent mode on many devices) or media stream. Use the device volume keys for loudness.</string>
     <string name="help_setting_vibrate">Vibrate in sync with beeps. Off by default on a fresh install.</string>
-    <string name="help_setting_low_exposure">Biases the camera toward lower exposure to reduce bloom from bright beams.</string>
     <string name="help_setting_language">App language: system default, Hebrew, or English.</string>
 </resources>

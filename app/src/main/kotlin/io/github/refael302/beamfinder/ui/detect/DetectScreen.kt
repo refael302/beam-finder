@@ -22,14 +22,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -77,6 +74,8 @@ import io.github.refael302.beamfinder.detection.sensitivity.SensitivityModel
 import io.github.refael302.beamfinder.settings.AppSettings
 import io.github.refael302.beamfinder.settings.BeamColor
 import io.github.refael302.beamfinder.settings.CameraFacing
+import io.github.refael302.beamfinder.settings.ExposureLevel
+import io.github.refael302.beamfinder.ui.settings.labelRes
 import io.github.refael302.beamfinder.ui.AppViewModelProvider
 import io.github.refael302.beamfinder.ui.components.BeamTopBar
 import kotlinx.coroutines.CancellationException
@@ -379,7 +378,6 @@ private fun DebugInfo(d: DetectionResult, thresholds: SensitivityModel.Threshold
 @Composable
 private fun Controls(viewModel: DetectViewModel, session: DetectSessionState) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val locksActive = session.aeAwbLock || session.focusLock
     // Detect Scaffold is always black; light-theme onSurface/outline would be invisible on it.
     val primary = MaterialTheme.colorScheme.primary
     MaterialTheme(colorScheme = darkColorScheme(primary = primary)) {
@@ -396,12 +394,6 @@ private fun Controls(viewModel: DetectViewModel, session: DetectSessionState) {
                     onSensitivityCommit = viewModel::setSensitivityManual,
                     onToggleAuto = viewModel::toggleSensitivityAuto,
                 )
-                DetectControlPanel.Locks -> LocksControls(
-                    aeAwbLock = session.aeAwbLock,
-                    focusLock = session.focusLock,
-                    onToggleAeAwb = viewModel::toggleAeAwbLock,
-                    onToggleFocus = viewModel::toggleFocusLock,
-                )
                 DetectControlPanel.Actions -> ActionsControls(
                     onCalibrate = viewModel::recalibrate,
                     onPocket = { viewModel.setPocket(true) },
@@ -412,6 +404,11 @@ private fun Controls(viewModel: DetectViewModel, session: DetectSessionState) {
                 )
                 null -> Unit
             }
+            ExposureLevelButton(
+                level = settings.exposureLevel,
+                onClick = viewModel::cycleExposureLevel,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -422,13 +419,6 @@ private fun Controls(viewModel: DetectViewModel, session: DetectSessionState) {
                     onClick = { viewModel.toggleControlPanel(DetectControlPanel.Sensitivity) },
                     icon = Icons.Filled.Tune,
                     label = stringResource(R.string.detect_panel_sensitivity),
-                    modifier = Modifier.weight(1f),
-                )
-                TopicChip(
-                    selected = session.openPanel == DetectControlPanel.Locks,
-                    onClick = { viewModel.toggleControlPanel(DetectControlPanel.Locks) },
-                    icon = if (locksActive) Icons.Filled.Lock else Icons.Outlined.Lock,
-                    label = stringResource(R.string.detect_panel_locks),
                     modifier = Modifier.weight(1f),
                 )
                 TopicChip(
@@ -560,46 +550,26 @@ private fun SensitivityControls(
     }
 }
 
+/** Cycles Normal -> Low -> Very low; highlighted whenever exposure is lowered. */
 @Composable
-private fun LocksControls(
-    aeAwbLock: Boolean,
-    focusLock: Boolean,
-    onToggleAeAwb: () -> Unit,
-    onToggleFocus: () -> Unit,
+private fun ExposureLevelButton(
+    level: ExposureLevel,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    OutlinedControl(
+        onClick = onClick,
+        selected = level != ExposureLevel.Normal,
+        modifier = modifier,
     ) {
-        OutlinedControl(
-            onClick = onToggleAeAwb,
-            selected = aeAwbLock,
-            modifier = Modifier.weight(1f),
-        ) {
-            Icon(Icons.Filled.WbSunny, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(
-                stringResource(R.string.detect_lock_exposure),
-                modifier = Modifier.padding(start = 8.dp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
-        OutlinedControl(
-            onClick = onToggleFocus,
-            selected = focusLock,
-            modifier = Modifier.weight(1f),
-        ) {
-            Icon(Icons.Filled.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(
-                stringResource(R.string.detect_lock_focus),
-                modifier = Modifier.padding(start = 8.dp),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
+        Icon(Icons.Filled.WbSunny, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(
+            stringResource(level.labelRes()),
+            modifier = Modifier.padding(start = 8.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 

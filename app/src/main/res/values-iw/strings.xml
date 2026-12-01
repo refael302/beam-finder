@@ -24,11 +24,11 @@
     <string name="detect_zoom">זום</string>
     <string name="detect_sensitivity_auto">אוטומטי</string>
     <string name="detect_panel_sensitivity">רגישות</string>
-    <string name="detect_panel_locks">נעילות</string>
     <string name="detect_panel_actions">פעולות</string>
     <string name="detect_panel_advanced">מתקדם</string>
-    <string name="detect_lock_exposure">נעילת חשיפה</string>
-    <string name="detect_lock_focus">נעילת מיקוד</string>
+    <string name="detect_exposure_normal">חשיפה: רגילה</string>
+    <string name="detect_exposure_low">חשיפה: נמוכה</string>
+    <string name="detect_exposure_very_low">חשיפה: נמוכה מאוד</string>
     <string name="detect_calibrate">כייל</string>
     <string name="detect_pocket">עמעם מסך</string>
     <string name="detect_pocket_unlock_hint">לחיצה כפולה לביטול הנעילה</string>
@@ -42,13 +42,11 @@
     <!-- Settings -->
     <string name="settings_title">הגדרות</string>
     <string name="settings_section_feedback">משוב</string>
-    <string name="settings_section_camera">מצלמה</string>
     <string name="settings_section_general">כללי</string>
     <string name="setting_sensitivity">רגישות</string>
     <string name="setting_beep_style">סגנון צפצוף</string>
     <string name="setting_vibrate">רטט</string>
     <string name="setting_audio_stream">ערוץ שמע</string>
-    <string name="setting_low_exposure">חשיפה נמוכה</string>
     <string name="setting_language">שפה</string>
 
     <string name="color_red">אדום</string>
@@ -123,8 +121,8 @@
     <string name="help_detect_zoom">סליידר אנכי בצד ימין למטה של התצוגה: למעלה זום פנימה, למטה התרחקות (זום דיגיטלי של המצלמה על עדשה קבועה אחת — בלי החלפת מצלמות). צביטה על התצוגה משנה גם את הערך הזה.</string>
     <string name="help_detect_sensitivity">פותח את פאנל הרגישות עם הסליידר לסשן הנוכחי. ערך גבוה יותר מזהה קרניים חלשות מוקדם יותר.</string>
     <string name="help_detect_sensitivity_auto">מכוון רגישות לפי הסנוור החזק ביותר בסשן. אחרי 30 שניות בלי סנוור מתחיל סשן חדש.</string>
-    <string name="help_detect_lock_exposure">בפאנל נעילות: נועל חשיפה ואיזון לבן כדי שהתאורה תישאר יציבה בזמן כיוון.</string>
-    <string name="help_detect_lock_focus">בפאנל נעילות: כבוי = מיקוד אוטומטי רציף (ברירת מחדל). דלוק = מיקוד חד־פעמי ואז נעילה.</string>
+    <string name="help_detect_exposure_title">כפתור חשיפה</string>
+    <string name="help_detect_exposure">מעל כפתורי הנושאים: כל לחיצה מחליפה בין חשיפה רגילה, נמוכה ונמוכה מאוד. חשיפה נמוכה מפחיתה הילה מקרניים חזקות, כך שסנוור חזק יותר עדיין נמדד גבוה יותר. מוחל מיד ונשמר.</string>
     <string name="help_detect_calibrate">בפאנל פעולות: מכייל מחדש את קו הבסיס הסביבתי. יש להרחיק את הקרן מהתמונה בזמן הכיול.</string>
     <string name="help_detect_pocket">בפאנל פעולות: עמעום מסך והסתרת סרגלי מערכת לשימוש דיסקרטי. מד העוצמה וקו המצלמה נשארים גלויים. לחיצה כפולה לביטול הנעילה.</string>
     <string name="help_detect_debug">בפאנל מתקדם: מציג מדדי זיהוי גולמיים על התצוגה לאבחון.</string>
@@ -133,6 +131,5 @@
     <string name="help_setting_beep_style">סגנון הצליל כשמזוהה קרן.</string>
     <string name="help_setting_audio_stream">ערוץ התראה (יכול לנגן גם במצב שקט במכשירים רבים) או ערוץ מדיה. עוצמה דרך מקשי הווליום במכשיר.</string>
     <string name="help_setting_vibrate">רטט מסונכרן עם הצפצופים. כבוי כברירת מחדל בהתקנה חדשה.</string>
-    <string name="help_setting_low_exposure">מטה את המצלמה לחשיפה נמוכה כדי להפחית הילה מקרניים חזקות.</string>
     <string name="help_setting_language">שפת האפליקציה: ברירת מערכת, עברית או אנגלית.</string>
 </resources>

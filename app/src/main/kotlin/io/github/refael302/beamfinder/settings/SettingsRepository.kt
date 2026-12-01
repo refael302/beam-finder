@@ -34,7 +34,9 @@ class SettingsRepository(context: Context) {
         val vibrate = booleanPreferencesKey("vibrate")
         val volume = floatPreferencesKey("volume")
         val audioStream = stringPreferencesKey("audio_stream")
-        val lowExposure = booleanPreferencesKey("low_exposure")
+        /** Legacy boolean; only read to migrate into [exposureLevel]. */
+        val legacyLowExposure = booleanPreferencesKey("low_exposure")
+        val exposureLevel = stringPreferencesKey("exposure_level")
         val guideLineY = floatPreferencesKey("guide_line_y")
         val guideLocked = booleanPreferencesKey("guide_locked")
     }
@@ -50,7 +52,7 @@ class SettingsRepository(context: Context) {
             vibrate = this[Keys.vibrate] ?: d.vibrate,
             volume = this[Keys.volume] ?: d.volume,
             audioStream = enumOf(this[Keys.audioStream], d.audioStream),
-            lowExposure = this[Keys.lowExposure] ?: d.lowExposure,
+            exposureLevel = readExposureLevel(d.exposureLevel),
             guideLineY = this[Keys.guideLineY] ?: d.guideLineY,
             guideLocked = this[Keys.guideLocked] ?: d.guideLocked,
         ).sanitized()
@@ -65,9 +67,20 @@ class SettingsRepository(context: Context) {
         this[Keys.vibrate] = s.vibrate
         this[Keys.volume] = s.volume
         this[Keys.audioStream] = s.audioStream.name
-        this[Keys.lowExposure] = s.lowExposure
+        this[Keys.exposureLevel] = s.exposureLevel.name
         this[Keys.guideLineY] = s.guideLineY
         this[Keys.guideLocked] = s.guideLocked
+    }
+
+    /** New key wins; otherwise migrate the old boolean (true -> VeryLow, false -> Normal). */
+    private fun Preferences.readExposureLevel(default: ExposureLevel): ExposureLevel {
+        val stored = this[Keys.exposureLevel]
+        if (stored != null) return enumOf(stored, default)
+        return when (this[Keys.legacyLowExposure]) {
+            true -> ExposureLevel.VeryLow
+            false -> ExposureLevel.Normal
+            null -> default
+        }
     }
 
     private inline fun <reified E : Enum<E>> enumOf(name: String?, default: E): E =
