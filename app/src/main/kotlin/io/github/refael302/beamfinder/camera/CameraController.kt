@@ -35,8 +35,10 @@ import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Camera parameters controlled from the Detect screen (zoom is app-side — see [DigitalZoom]). */
+/** Camera parameters controlled from the Detect screen. */
 data class CameraTuning(
+    /** 0..1 CameraX linear zoom on the bound physical lens (session only). */
+    val linearZoom: Float = 0f,
     /** Exposure compensation toward the minimum (from settings). */
     val lowExposure: Boolean = true,
     /** Lock auto-exposure and auto-white-balance. */
@@ -48,8 +50,9 @@ data class CameraTuning(
 /**
  * CameraX wrapper: Preview + ImageAnalysis (YUV_420_888, ~1280x720, keep-only-latest) bound with
  * the PreviewView's ViewPort so the analysis crop rect equals the visible preview area.
- * Prefers a single physical lens (no logical multi-cam zoom switching). Hardware zoom stays at 1×;
- * magnification is applied in the app (preview + analysis). Main-thread only.
+ * Prefers a single physical lens (no logical multi-cam zoom switching). Zoom uses CameraX
+ * linear zoom on that lens (sensor crop in the camera pipeline — sharper than UI scale).
+ * Main-thread only.
  */
 class CameraController(private val context: Context) {
     private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor { r ->
@@ -113,8 +116,6 @@ class CameraController(private val context: Context) {
         } else {
             if (hasFacing(provider, CameraSelector.LENS_FACING_BACK)) CameraFacing.Back else CameraFacing.Front
         }
-        // Keep the sensor at 1×; app digital zoom handles magnification.
-        camera?.cameraControl?.setLinearZoom(0f)
         applyAll()
     }
 
@@ -135,16 +136,19 @@ class CameraController(private val context: Context) {
         val old = tuning
         tuning = newTuning
         val cam = camera ?: return
+        // Always push zoom: after screen off/on CameraX may reset hardware zoom while our
+        // stored value is unchanged, so an equality check would skip the restore.
+        cam.cameraControl.setLinearZoom(newTuning.linearZoom)
         if (old.lowExposure != newTuning.lowExposure || old.aeAwbLock != newTuning.aeAwbLock) applyExposure(cam)
         if (appliedFocusLock != newTuning.focusLock) applyFocus(cam)
     }
 
-    /** Force-applies the current [tuning] (exposure/focus). Call on lifecycle START after resume. */
+    /** Force-applies the current [tuning] (zoom/exposure/focus). Call on lifecycle START after resume. */
     fun reapplyTuning() = applyAll()
 
     private fun applyAll() {
         val cam = camera ?: return
-        cam.cameraControl.setLinearZoom(0f)
+        cam.cameraControl.setLinearZoom(tuning.linearZoom)
         applyExposure(cam)
         applyFocus(cam)
     }

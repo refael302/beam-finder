@@ -109,8 +109,9 @@ class DetectViewModel(
         }
     }
 
-    /** Camera tuning derived from settings + session state (zoom is app-side, not hardware). */
+    /** Camera tuning derived from settings + session state (zoom on the locked physical lens). */
     fun cameraTuning(s: AppSettings, session: DetectSessionState) = CameraTuning(
+        linearZoom = session.linearZoom,
         lowExposure = s.lowExposure,
         aeAwbLock = session.aeAwbLock,
         focusLock = session.focusLock,
