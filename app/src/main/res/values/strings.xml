@@ -112,7 +112,7 @@
     <string name="help_detect_level">Vertical meter of current signal strength, with start and full thresholds.</string>
     <string name="help_detect_quick_title">Color / camera pills</string>
     <string name="help_detect_quick">Quick toggles for beam color (red/green) and front/back camera.</string>
-    <string name="help_detect_zoom">Vertical slider on the lower right of the preview: up zooms in, down zooms out (digital zoom in the app on one fixed lens — the phone will not switch cameras). Pinch on the preview also adjusts this value.</string>
+    <string name="help_detect_zoom">Vertical slider on the lower right of the preview: up zooms in, down zooms out (camera digital crop on one fixed lens — the phone will not switch cameras). Pinch on the preview also adjusts this value.</string>
     <string name="help_detect_sensitivity">Opens the Sensitivity panel with the session slider. Higher values detect weaker beams sooner.</string>
     <string name="help_detect_sensitivity_auto">Tunes sensitivity from the strongest dazzle in the current session. After 30 seconds without a dazzle, a new session starts.</string>
     <string name="help_detect_lock_exposure">Under Locks: locks auto-exposure and white balance so lighting stays stable while you aim.</string>
