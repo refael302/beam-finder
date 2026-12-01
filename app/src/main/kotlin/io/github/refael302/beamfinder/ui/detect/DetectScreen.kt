@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -363,76 +364,80 @@ private fun DebugInfo(d: DetectionResult, thresholds: SensitivityModel.Threshold
 private fun Controls(viewModel: DetectViewModel, session: DetectSessionState) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val locksActive = session.aeAwbLock || session.focusLock
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        when (session.openPanel) {
-            DetectControlPanel.Sensitivity -> SensitivityControls(
-                sensitivity = settings.sensitivity,
-                auto = session.sensitivityAuto,
-                onSensitivityCommit = viewModel::setSensitivityManual,
-                onToggleAuto = viewModel::toggleSensitivityAuto,
-            )
-            DetectControlPanel.Locks -> LocksControls(
-                aeAwbLock = session.aeAwbLock,
-                focusLock = session.focusLock,
-                onToggleAeAwb = viewModel::toggleAeAwbLock,
-                onToggleFocus = viewModel::toggleFocusLock,
-            )
-            DetectControlPanel.Actions -> ActionsControls(
-                onCalibrate = viewModel::recalibrate,
-                onPocket = { viewModel.setPocket(true) },
-            )
-            DetectControlPanel.Advanced -> AdvancedControls(
-                showDebug = session.showDebug,
-                onToggleDebug = viewModel::toggleDebug,
-            )
-            null -> Unit
-        }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    // Detect Scaffold is always black; light-theme onSurface/outline would be invisible on it.
+    val primary = MaterialTheme.colorScheme.primary
+    MaterialTheme(colorScheme = darkColorScheme(primary = primary)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            TopicChip(
-                selected = session.openPanel == DetectControlPanel.Sensitivity,
-                onClick = { viewModel.toggleControlPanel(DetectControlPanel.Sensitivity) },
-                icon = Icons.Filled.Tune,
-                label = stringResource(R.string.detect_panel_sensitivity),
-                modifier = Modifier.weight(1f),
-            )
-            TopicChip(
-                selected = session.openPanel == DetectControlPanel.Locks,
-                onClick = { viewModel.toggleControlPanel(DetectControlPanel.Locks) },
-                icon = if (locksActive) Icons.Filled.Lock else Icons.Outlined.Lock,
-                label = stringResource(R.string.detect_panel_locks),
-                modifier = Modifier.weight(1f),
-            )
-            TopicChip(
-                selected = session.openPanel == DetectControlPanel.Actions,
-                onClick = { viewModel.toggleControlPanel(DetectControlPanel.Actions) },
-                icon = Icons.Filled.Build,
-                label = stringResource(R.string.detect_panel_actions),
-                modifier = Modifier.weight(1f),
-            )
-            TopicChip(
-                selected = session.openPanel == DetectControlPanel.Advanced,
-                onClick = { viewModel.toggleControlPanel(DetectControlPanel.Advanced) },
-                icon = Icons.Filled.BugReport,
-                label = stringResource(R.string.detect_panel_advanced),
-                modifier = Modifier.weight(1f),
-            )
+            when (session.openPanel) {
+                DetectControlPanel.Sensitivity -> SensitivityControls(
+                    sensitivity = settings.sensitivity,
+                    auto = session.sensitivityAuto,
+                    onSensitivityCommit = viewModel::setSensitivityManual,
+                    onToggleAuto = viewModel::toggleSensitivityAuto,
+                )
+                DetectControlPanel.Locks -> LocksControls(
+                    aeAwbLock = session.aeAwbLock,
+                    focusLock = session.focusLock,
+                    onToggleAeAwb = viewModel::toggleAeAwbLock,
+                    onToggleFocus = viewModel::toggleFocusLock,
+                )
+                DetectControlPanel.Actions -> ActionsControls(
+                    onCalibrate = viewModel::recalibrate,
+                    onPocket = { viewModel.setPocket(true) },
+                )
+                DetectControlPanel.Advanced -> AdvancedControls(
+                    showDebug = session.showDebug,
+                    onToggleDebug = viewModel::toggleDebug,
+                )
+                null -> Unit
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TopicChip(
+                    selected = session.openPanel == DetectControlPanel.Sensitivity,
+                    onClick = { viewModel.toggleControlPanel(DetectControlPanel.Sensitivity) },
+                    icon = Icons.Filled.Tune,
+                    label = stringResource(R.string.detect_panel_sensitivity),
+                    modifier = Modifier.weight(1f),
+                )
+                TopicChip(
+                    selected = session.openPanel == DetectControlPanel.Locks,
+                    onClick = { viewModel.toggleControlPanel(DetectControlPanel.Locks) },
+                    icon = if (locksActive) Icons.Filled.Lock else Icons.Outlined.Lock,
+                    label = stringResource(R.string.detect_panel_locks),
+                    modifier = Modifier.weight(1f),
+                )
+                TopicChip(
+                    selected = session.openPanel == DetectControlPanel.Actions,
+                    onClick = { viewModel.toggleControlPanel(DetectControlPanel.Actions) },
+                    icon = Icons.Filled.Build,
+                    label = stringResource(R.string.detect_panel_actions),
+                    modifier = Modifier.weight(1f),
+                )
+                TopicChip(
+                    selected = session.openPanel == DetectControlPanel.Advanced,
+                    onClick = { viewModel.toggleControlPanel(DetectControlPanel.Advanced) },
+                    icon = Icons.Filled.BugReport,
+                    label = stringResource(R.string.detect_panel_advanced),
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
     }
 }
 
 /**
- * Shared Detect control chrome: transparent fill + 1dp outline. Selected only strengthens
- * border/tint — never a filled chip background — so every button matches.
+ * Shared Detect control chrome: transparent fill + 1dp outline on the black Detect strip.
+ * Selected only strengthens border/tint — never a filled chip background — so every button matches.
+ * Callers must sit under a dark color scheme (see [Controls]) so outline/onSurface stay readable.
  */
 @Composable
 private fun OutlinedControl(
