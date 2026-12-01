@@ -165,18 +165,15 @@ class CameraController(private val context: Context) {
             }
             cam.cameraControl.setExposureCompensationIndex(index)
         }
-        // AE/AWB locks via Camera2 interop (CameraX has no first-class API for them).
-        Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(
-            CaptureRequestOptions.Builder()
-                .setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, tuning.aeAwbLock)
-                .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, tuning.aeAwbLock)
-                .build(),
-        )
+        // AE/AWB/AF via Camera2 interop — keep in one bundle (setCaptureRequestOptions replaces).
+        applyCaptureRequestOptions(cam)
     }
 
     private fun applyFocus(cam: Camera) {
         appliedFocusLock = tuning.focusLock
         if (tuning.focusLock) {
+            // Drop any forced CAF mode first so CameraX metering can switch to AF_AUTO + hold.
+            applyCaptureRequestOptions(cam)
             // Single AF scan at the centre, then hold (no auto-cancel) = focus lock.
             val point = SurfaceOrientedMeteringPointFactory(1f, 1f).createPoint(0.5f, 0.5f)
             val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF)
@@ -188,7 +185,45 @@ class CameraController(private val context: Context) {
                 Log.i(TAG, "Focus metering not supported on this camera (fixed focus?)")
             }
         } else {
+            // cancelFocusAndMetering alone leaves some OEMs (e.g. Galaxy S25) soft / fixed —
+            // explicitly request continuous AF as the unlocked default.
             cam.cameraControl.cancelFocusAndMetering()
+            applyCaptureRequestOptions(cam)
+        }
+    }
+
+    /**
+     * Camera2 request options for AE/AWB lock and (when unlocked) continuous AF.
+     * [Camera2CameraControl.setCaptureRequestOptions] replaces the whole bundle, so every
+     * caller that touches these keys must rebuild AE + AWB + optional AF together.
+     */
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun applyCaptureRequestOptions(cam: Camera) {
+        val builder = CaptureRequestOptions.Builder()
+            .setCaptureRequestOption(CaptureRequest.CONTROL_AE_LOCK, tuning.aeAwbLock)
+            .setCaptureRequestOption(CaptureRequest.CONTROL_AWB_LOCK, tuning.aeAwbLock)
+        if (!tuning.focusLock) {
+            continuousAfMode(cam)?.let { mode ->
+                builder.setCaptureRequestOption(CaptureRequest.CONTROL_AF_MODE, mode)
+            }
+        }
+        Camera2CameraControl.from(cam.cameraControl).setCaptureRequestOptions(builder.build())
+    }
+
+    /** Best supported continuous AF mode, or null on fixed-focus cameras. */
+    @OptIn(ExperimentalCamera2Interop::class)
+    private fun continuousAfMode(cam: Camera): Int? {
+        val modes = Camera2CameraInfo.from(cam.cameraInfo)
+            .getCameraCharacteristic(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
+            ?: intArrayOf()
+        return when {
+            modes.contains(CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE) ->
+                CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE
+            modes.contains(CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO) ->
+                CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO
+            modes.contains(CaptureRequest.CONTROL_AF_MODE_AUTO) ->
+                CaptureRequest.CONTROL_AF_MODE_AUTO
+            else -> null
         }
     }
 

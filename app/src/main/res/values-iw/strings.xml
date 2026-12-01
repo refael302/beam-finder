@@ -124,7 +124,7 @@
     <string name="help_detect_sensitivity">פותח את פאנל הרגישות עם הסליידר לסשן הנוכחי. ערך גבוה יותר מזהה קרניים חלשות מוקדם יותר.</string>
     <string name="help_detect_sensitivity_auto">מכוון רגישות לפי הסנוור החזק ביותר בסשן. אחרי 30 שניות בלי סנוור מתחיל סשן חדש.</string>
     <string name="help_detect_lock_exposure">בפאנל נעילות: נועל חשיפה ואיזון לבן כדי שהתאורה תישאר יציבה בזמן כיוון.</string>
-    <string name="help_detect_lock_focus">בפאנל נעילות: מבצע מיקוד חד־פעמי ושומר אותו.</string>
+    <string name="help_detect_lock_focus">בפאנל נעילות: כבוי = מיקוד אוטומטי רציף (ברירת מחדל). דלוק = מיקוד חד־פעמי ואז נעילה.</string>
     <string name="help_detect_calibrate">בפאנל פעולות: מכייל מחדש את קו הבסיס הסביבתי. יש להרחיק את הקרן מהתמונה בזמן הכיול.</string>
     <string name="help_detect_pocket">בפאנל פעולות: עמעום מסך והסתרת סרגלי מערכת לשימוש דיסקרטי. מד העוצמה וקו המצלמה נשארים גלויים. לחיצה כפולה לביטול הנעילה.</string>
     <string name="help_detect_debug">בפאנל מתקדם: מציג מדדי זיהוי גולמיים על התצוגה לאבחון.</string>
