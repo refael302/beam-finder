@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -27,12 +28,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -305,11 +311,14 @@ fun LevelMeter(
     modifier: Modifier = Modifier,
 ) {
     val description = stringResource(R.string.detect_level)
+    val shape = RoundedCornerShape(8.dp)
     Canvas(
         modifier
             .width(16.dp)
             .fillMaxHeight(0.6f)
-            .clip(RoundedCornerShape(8.dp))
+            // Outline keeps the meter readable on the solid black pocket fill.
+            .border(1.dp, Color.White.copy(alpha = 0.35f), shape)
+            .clip(shape)
             .background(Color.Black.copy(alpha = 0.45f))
             .semantics { contentDescription = description },
     ) {
@@ -329,8 +338,9 @@ fun LevelMeter(
 }
 
 /**
- * Dim-screen mode: opaque black overlay, minimum screen brightness, hidden system bars, back
- * blocked. Double-tap to unlock. The camera keeps running underneath.
+ * Dim-screen mode chrome: minimum brightness, hidden system bars, back blocked, and a top-bar
+ * scrim. Double-tap anywhere to unlock. Does not paint over the camera area — [DetectContent]
+ * fills that with black so the level meter and guide line can stay visible on top.
  */
 @Composable
 fun PocketOverlay(onUnlock: () -> Unit) {
@@ -360,12 +370,21 @@ fun PocketOverlay(onUnlock: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
             .pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { unlock() })
             },
         contentAlignment = Alignment.BottomCenter,
     ) {
+        // Cover the translucent top bar / status area; camera overlays stay visible below.
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .background(Color.Black),
+        ) {
+            Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+            Spacer(Modifier.height(TOP_APP_BAR_HEIGHT))
+        }
         Text(
             stringResource(R.string.detect_pocket_unlock_hint),
             color = Color.White.copy(alpha = 0.25f),
@@ -435,5 +454,7 @@ fun CameraPermissionGate(
 }
 
 private val LOCK_BUTTON = 44.dp
+/** Matches Material3 small [androidx.compose.material3.TopAppBar] container height. */
+private val TOP_APP_BAR_HEIGHT = 64.dp
 /** Near-minimum; exactly 0 turns the backlight fully off on some devices. */
 private const val POCKET_BRIGHTNESS = 0.01f

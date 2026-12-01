@@ -123,7 +123,7 @@ fun DetectScreen(
                 )
             }
         }
-        // Drawn above the Scaffold (covers the top bar); the camera keeps running underneath.
+        // Gesture + brightness chrome above the Scaffold; meter/guide stay visible underneath.
         if (session.pocketActive) {
             PocketOverlay(onUnlock = { viewModel.setPocket(false) })
         }
@@ -220,6 +220,11 @@ private fun DetectContent(
             ) {
                 AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
 
+                // Pocket dim fill sits under the meter + guide so those stay visible while dimmed.
+                if (session.pocketActive) {
+                    Box(Modifier.fillMaxSize().background(Color.Black))
+                }
+
                 GuideOverlay(
                     guideY = session.draggingGuideY ?: s.guideLineY,
                     locked = s.guideLocked,
@@ -236,46 +241,57 @@ private fun DetectContent(
                         .padding(start = 12.dp),
                 )
 
-                StatusBanner(
-                    status,
-                    detection,
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = overlayTopInset + 12.dp),
-                )
+                if (!session.pocketActive) {
+                    StatusBanner(
+                        status,
+                        detection,
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = overlayTopInset + 12.dp),
+                    )
 
-                Column(
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 4.dp, bottom = 4.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    // Fixed lock control — kept with the right-side tools, not on the guide line / gear.
-                    GuideLockButton(
-                        locked = s.guideLocked,
-                        onToggle = viewModel::toggleGuideLock,
-                    )
-                    VerticalZoomSlider(
-                        value = session.linearZoom,
-                        onValueChange = viewModel::setLinearZoom,
-                    )
-                    QuickControls(
-                        colorLabel = stringResource(if (s.beamColor == BeamColor.Red) R.string.color_red else R.string.color_green),
-                        colorDot = s.beamColor.uiColor(),
-                        cameraLabel = stringResource(if (s.cameraFacing == CameraFacing.Back) R.string.camera_back else R.string.camera_front),
-                        onToggleColor = viewModel::toggleBeamColor,
-                        onToggleCamera = viewModel::toggleCameraFacing,
-                    )
-                }
+                    Column(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 4.dp, bottom = 4.dp),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        // Fixed lock control — kept with the right-side tools, not on the guide line / gear.
+                        GuideLockButton(
+                            locked = s.guideLocked,
+                            onToggle = viewModel::toggleGuideLock,
+                        )
+                        VerticalZoomSlider(
+                            value = session.linearZoom,
+                            onValueChange = viewModel::setLinearZoom,
+                        )
+                        QuickControls(
+                            colorLabel = stringResource(if (s.beamColor == BeamColor.Red) R.string.color_red else R.string.color_green),
+                            colorDot = s.beamColor.uiColor(),
+                            cameraLabel = stringResource(if (s.cameraFacing == CameraFacing.Back) R.string.camera_back else R.string.camera_front),
+                            onToggleColor = viewModel::toggleBeamColor,
+                            onToggleCamera = viewModel::toggleCameraFacing,
+                        )
+                    }
 
-                if (session.showDebug) {
-                    DebugInfo(detection, thresholds, Modifier.align(Alignment.BottomStart).padding(8.dp))
+                    if (session.showDebug) {
+                        DebugInfo(detection, thresholds, Modifier.align(Alignment.BottomStart).padding(8.dp))
+                    }
                 }
             }
         }
 
-        Controls(viewModel, session)
+        Box {
+            Controls(viewModel, session)
+            if (session.pocketActive) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .background(Color.Black),
+                )
+            }
+        }
     }
 }
 

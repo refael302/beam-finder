@@ -115,7 +115,7 @@
     <string name="help_detect_lock_exposure">בפאנל נעילות: נועל חשיפה ואיזון לבן כדי שהתאורה תישאר יציבה בזמן כיוון.</string>
     <string name="help_detect_lock_focus">בפאנל נעילות: מבצע מיקוד חד־פעמי ושומר אותו.</string>
     <string name="help_detect_calibrate">בפאנל פעולות: מכייל מחדש את קו הבסיס הסביבתי. יש להרחיק את הקרן מהתמונה בזמן הכיול.</string>
-    <string name="help_detect_pocket">בפאנל פעולות: עמעום מסך והסתרת סרגלי מערכת לשימוש דיסקרטי. לחיצה כפולה לביטול הנעילה.</string>
+    <string name="help_detect_pocket">בפאנל פעולות: עמעום מסך והסתרת סרגלי מערכת לשימוש דיסקרטי. מד העוצמה וקו המצלמה נשארים גלויים. לחיצה כפולה לביטול הנעילה.</string>
     <string name="help_detect_debug">בפאנל מתקדם: מציג מדדי זיהוי גולמיים על התצוגה לאבחון.</string>
     <string name="help_detect_settings">גלגל שיניים בסרגל העליון של מסך הזיהוי פותח הגדרות בלי לחזור לתפריט.</string>
     <string name="help_section_settings">הגדרות</string>
