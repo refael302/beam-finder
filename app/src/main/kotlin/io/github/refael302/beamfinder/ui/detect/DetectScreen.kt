@@ -124,8 +124,9 @@ fun DetectScreen(
             }
         }
         // Gesture + brightness chrome above the Scaffold; meter/guide stay visible underneath.
+        // Double-tap on the preview (GuideOverlay) turns dim on; double-tap here turns it off.
         if (session.pocketActive) {
-            PocketOverlay(onUnlock = { viewModel.setPocket(false) })
+            PocketOverlay(onUnlock = viewModel::togglePocket)
         }
     }
 }
@@ -231,6 +232,7 @@ private fun DetectContent(
                     lineColor = s.beamColor.uiColor(),
                     onDrag = viewModel::onGuideDrag,
                     onDragEnd = viewModel::onGuideDragEnd,
+                    onDoubleTap = viewModel::togglePocket,
                 )
 
                 LevelMeter(
