@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.refael302.beamfinder.update.InstallProgress
 import io.github.refael302.beamfinder.update.InstallResult
+import io.github.refael302.beamfinder.update.ReleaseEntry
+import io.github.refael302.beamfinder.update.ReleaseListResult
 import io.github.refael302.beamfinder.update.UpdateChecker
 import io.github.refael302.beamfinder.update.UpdateInfo
 import io.github.refael302.beamfinder.update.UpdateInstaller
 import io.github.refael302.beamfinder.update.UpdateResult
+import io.github.refael302.beamfinder.update.VersionRelation
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,9 +20,14 @@ import kotlinx.coroutines.launch
 sealed interface UpdateUiState {
     data object Idle : UpdateUiState
     data object Checking : UpdateUiState
+    data object LoadingReleases : UpdateUiState
     data object UpToDate : UpdateUiState
     data object NotSupported : UpdateUiState
     data class Available(val info: UpdateInfo) : UpdateUiState
+    data class ReleaseList(
+        val releases: List<ReleaseEntry>,
+        val pendingDowngrade: UpdateInfo? = null,
+    ) : UpdateUiState
     data class Downloading(val info: UpdateInfo, val bytesRead: Long, val totalBytes: Long?) : UpdateUiState
     data class Preparing(val info: UpdateInfo) : UpdateUiState
     data class AwaitingConfirmation(val info: UpdateInfo) : UpdateUiState
@@ -37,6 +45,7 @@ class AboutViewModel(
     val state: StateFlow<UpdateUiState> = _state.asStateFlow()
 
     private var installJob: Job? = null
+    private var cachedReleases: List<ReleaseEntry> = emptyList()
 
     fun checkForUpdate() {
         if (_state.value == UpdateUiState.Checking) return
@@ -52,6 +61,44 @@ class AboutViewModel(
         }
     }
 
+    fun listPreviousVersions() {
+        if (_state.value == UpdateUiState.LoadingReleases) return
+        if (isBusy(_state.value)) return
+        _state.value = UpdateUiState.LoadingReleases
+        viewModelScope.launch {
+            _state.value = when (val r = checker.listReleases(currentVersion)) {
+                ReleaseListResult.NotSupported -> UpdateUiState.NotSupported
+                is ReleaseListResult.Error -> UpdateUiState.Error(r.message)
+                is ReleaseListResult.Ok -> {
+                    cachedReleases = r.releases
+                    UpdateUiState.ReleaseList(r.releases)
+                }
+            }
+        }
+    }
+
+    fun requestInstall(entry: ReleaseEntry) {
+        when (entry.relation) {
+            VersionRelation.Current -> return
+            VersionRelation.Newer -> startInstall(entry.info)
+            VersionRelation.Older -> {
+                val list = (_state.value as? UpdateUiState.ReleaseList)?.releases ?: cachedReleases
+                if (list.isEmpty()) return
+                _state.value = UpdateUiState.ReleaseList(list, pendingDowngrade = entry.info)
+            }
+        }
+    }
+
+    fun confirmDowngrade() {
+        val pending = (_state.value as? UpdateUiState.ReleaseList)?.pendingDowngrade ?: return
+        startInstall(pending)
+    }
+
+    fun dismissDowngrade() {
+        val list = (_state.value as? UpdateUiState.ReleaseList) ?: return
+        _state.value = list.copy(pendingDowngrade = null)
+    }
+
     fun install() {
         val info = when (val s = _state.value) {
             is UpdateUiState.Available -> s.info
@@ -59,6 +106,27 @@ class AboutViewModel(
             is UpdateUiState.Error -> s.info ?: return
             else -> return
         }
+        startInstall(info)
+    }
+
+    fun cancelInstall() {
+        installJob?.cancel()
+        installJob = null
+        _state.value = when {
+            cachedReleases.isNotEmpty() -> UpdateUiState.ReleaseList(cachedReleases)
+            else -> {
+                val info = when (val s = _state.value) {
+                    is UpdateUiState.Downloading -> s.info
+                    is UpdateUiState.Preparing -> s.info
+                    is UpdateUiState.AwaitingConfirmation -> s.info
+                    else -> null
+                }
+                if (info != null) UpdateUiState.Available(info) else UpdateUiState.Idle
+            }
+        }
+    }
+
+    private fun startInstall(info: UpdateInfo) {
         if (installJob?.isActive == true) return
         _state.value = UpdateUiState.Downloading(info, 0L, null)
         installJob = viewModelScope.launch {
@@ -78,18 +146,6 @@ class AboutViewModel(
                 is InstallResult.Error -> UpdateUiState.Error(r.message, info)
             }
         }
-    }
-
-    fun cancelInstall() {
-        installJob?.cancel()
-        installJob = null
-        val info = when (val s = _state.value) {
-            is UpdateUiState.Downloading -> s.info
-            is UpdateUiState.Preparing -> s.info
-            is UpdateUiState.AwaitingConfirmation -> s.info
-            else -> null
-        }
-        _state.value = if (info != null) UpdateUiState.Available(info) else UpdateUiState.Idle
     }
 
     private fun isBusy(state: UpdateUiState): Boolean = when (state) {

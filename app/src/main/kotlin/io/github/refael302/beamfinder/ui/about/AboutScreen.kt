@@ -6,11 +6,13 @@ import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -18,8 +20,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,7 +36,9 @@ import io.github.refael302.beamfinder.R
 import io.github.refael302.beamfinder.ui.AppViewModelProvider
 import io.github.refael302.beamfinder.ui.components.BeamTopBar
 import io.github.refael302.beamfinder.update.InstallErrorCodes
+import io.github.refael302.beamfinder.update.ReleaseEntry
 import io.github.refael302.beamfinder.update.UpdateInfo
+import io.github.refael302.beamfinder.update.VersionRelation
 
 @Composable
 fun AboutScreen(
@@ -94,19 +100,32 @@ fun AboutScreen(
             val busy = state is UpdateUiState.Downloading ||
                 state is UpdateUiState.Preparing ||
                 state is UpdateUiState.AwaitingConfirmation
+            val listing = state is UpdateUiState.Checking || state is UpdateUiState.LoadingReleases
 
             OutlinedButton(
                 onClick = viewModel::checkForUpdate,
-                enabled = state !is UpdateUiState.Checking && !busy,
+                enabled = !listing && !busy,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.about_check_update))
             }
 
+            OutlinedButton(
+                onClick = viewModel::listPreviousVersions,
+                enabled = !listing && !busy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.about_previous_versions))
+            }
+
             UpdateStatusSection(
                 state = state,
+                currentVersion = viewModel.currentVersion,
                 onInstall = viewModel::install,
                 onCancel = viewModel::cancelInstall,
+                onSelectRelease = viewModel::requestInstall,
+                onConfirmDowngrade = viewModel::confirmDowngrade,
+                onDismissDowngrade = viewModel::dismissDowngrade,
                 onOpenUnknownSources = {
                     context.startActivity(
                         Intent(
@@ -130,18 +149,24 @@ fun AboutScreen(
 @Composable
 private fun UpdateStatusSection(
     state: UpdateUiState,
+    currentVersion: String,
     onInstall: () -> Unit,
     onCancel: () -> Unit,
+    onSelectRelease: (ReleaseEntry) -> Unit,
+    onConfirmDowngrade: () -> Unit,
+    onDismissDowngrade: () -> Unit,
     onOpenUnknownSources: () -> Unit,
     onOpenReleasePage: (UpdateInfo) -> Unit,
 ) {
     val statusText = when (val st = state) {
         UpdateUiState.Idle -> null
         UpdateUiState.Checking -> stringResource(R.string.about_checking)
+        UpdateUiState.LoadingReleases -> stringResource(R.string.about_loading_releases)
         UpdateUiState.UpToDate -> stringResource(R.string.about_up_to_date)
         UpdateUiState.NotSupported -> stringResource(R.string.about_update_not_supported)
         is UpdateUiState.Available ->
             stringResource(R.string.about_update_available, st.info.versionName)
+        is UpdateUiState.ReleaseList -> stringResource(R.string.about_releases_heading)
         is UpdateUiState.Downloading -> downloadLabel(st.bytesRead, st.totalBytes)
         is UpdateUiState.Preparing -> stringResource(R.string.about_update_preparing)
         is UpdateUiState.AwaitingConfirmation -> stringResource(R.string.about_update_confirm)
@@ -150,6 +175,8 @@ private fun UpdateStatusSection(
             "no releases yet" -> stringResource(R.string.about_no_releases)
             InstallErrorCodes.CANCELLED -> stringResource(R.string.about_update_cancelled)
             InstallErrorCodes.SIGNATURE -> stringResource(R.string.about_update_signature_mismatch)
+            InstallErrorCodes.DOWNGRADE_UNSUPPORTED ->
+                stringResource(R.string.about_downgrade_unsupported)
             else -> stringResource(R.string.about_update_error, st.message)
         }
     }
@@ -164,11 +191,44 @@ private fun UpdateStatusSection(
         is UpdateUiState.AwaitingConfirmation -> st.info
         is UpdateUiState.NeedsPermission -> st.info
         is UpdateUiState.Error -> st.info
+        is UpdateUiState.ReleaseList -> st.pendingDowngrade
         else -> null
     }
     ReleaseNotesBlock(notesInfo?.releaseNotes)
 
     when (val st = state) {
+        is UpdateUiState.ReleaseList -> {
+            ReleaseListBlock(
+                releases = st.releases,
+                onSelect = onSelectRelease,
+            )
+            val pending = st.pendingDowngrade
+            if (pending != null) {
+                AlertDialog(
+                    onDismissRequest = onDismissDowngrade,
+                    title = { Text(stringResource(R.string.about_downgrade_title)) },
+                    text = {
+                        Text(
+                            stringResource(
+                                R.string.about_downgrade_body,
+                                pending.versionName,
+                                currentVersion,
+                            ),
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = onConfirmDowngrade) {
+                            Text(stringResource(R.string.about_downgrade_confirm))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = onDismissDowngrade) {
+                            Text(stringResource(R.string.about_update_cancel))
+                        }
+                    },
+                )
+            }
+        }
         is UpdateUiState.Downloading -> {
             val total = st.totalBytes
             if (total != null && total > 0L) {
@@ -218,8 +278,11 @@ private fun UpdateStatusSection(
         }
         is UpdateUiState.Error -> {
             if (st.info != null) {
-                Button(onClick = onInstall, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.about_update_button))
+                val isDowngradeBlock = st.message == InstallErrorCodes.DOWNGRADE_UNSUPPORTED
+                if (!isDowngradeBlock) {
+                    Button(onClick = onInstall, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.about_update_button))
+                    }
                 }
                 if (st.info.pageUrl != null) {
                     OutlinedButton(
@@ -232,6 +295,61 @@ private fun UpdateStatusSection(
             }
         }
         else -> Unit
+    }
+}
+
+@Composable
+private fun ReleaseListBlock(
+    releases: List<ReleaseEntry>,
+    onSelect: (ReleaseEntry) -> Unit,
+) {
+    if (releases.isEmpty()) {
+        Text(
+            stringResource(R.string.about_no_other_releases),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        releases.forEach { entry ->
+            ReleaseRow(entry = entry, onSelect = onSelect)
+        }
+    }
+}
+
+@Composable
+private fun ReleaseRow(
+    entry: ReleaseEntry,
+    onSelect: (ReleaseEntry) -> Unit,
+) {
+    val actionLabel = when (entry.relation) {
+        VersionRelation.Current -> stringResource(R.string.about_release_current)
+        VersionRelation.Newer -> stringResource(R.string.about_release_update)
+        VersionRelation.Older -> stringResource(R.string.about_release_install)
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                stringResource(R.string.about_version, entry.info.versionName),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        if (entry.relation == VersionRelation.Current) {
+            Text(
+                actionLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            OutlinedButton(onClick = { onSelect(entry) }) {
+                Text(actionLabel)
+            }
+        }
     }
 }
 

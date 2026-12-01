@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.os.Build
 import kotlinx.coroutines.CancellationException
@@ -50,7 +51,8 @@ class GitHubUpdateInstaller(
             if (archive.packageName != context.packageName) {
                 return@withContext InstallResult.Error("Package mismatch: ${archive.packageName}")
             }
-            commitAndAwait(apk, onProgress)
+            val requestDowngrade = needsDowngrade(archive)
+            commitAndAwait(apk, requestDowngrade, onProgress)
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
@@ -100,13 +102,43 @@ class GitHubUpdateInstaller(
         }
     }
 
+    /** True when the APK's versionCode is lower than the installed app. */
+    private fun needsDowngrade(archive: PackageInfo): Boolean {
+        val installed = context.packageManager.getPackageInfo(context.packageName, 0)
+        return packageVersionCode(archive) < packageVersionCode(installed)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun packageVersionCode(info: PackageInfo): Long =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.longVersionCode
+        else info.versionCode.toLong()
+
+    /**
+     * Asks PackageInstaller to allow a lower versionCode. The method exists on API 34+ devices
+     * but is omitted from public SDK stubs, so it is invoked reflectively.
+     */
+    private fun enableDowngrade(params: PackageInstaller.SessionParams): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
+        return runCatching {
+            PackageInstaller.SessionParams::class.java
+                .getMethod("setRequestDowngrade", Boolean::class.javaPrimitiveType)
+                .invoke(params, true)
+            true
+        }.getOrDefault(false)
+    }
+
     private suspend fun commitAndAwait(
         apk: File,
+        requestDowngrade: Boolean,
         onProgress: (InstallProgress) -> Unit,
     ): InstallResult {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
+        if (requestDowngrade && !enableDowngrade(params)) {
+            // Public SDK stubs omit setRequestDowngrade; older APIs reject versionCode decreases.
+            return InstallResult.Error(InstallErrorCodes.DOWNGRADE_UNSUPPORTED)
+        }
         val sessionId = installer.createSession(params)
         val statusDeferred = InstallStatusHub.register(sessionId)
         try {

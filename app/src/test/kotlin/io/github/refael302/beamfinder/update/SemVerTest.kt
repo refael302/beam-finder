@@ -23,4 +23,12 @@ class SemVerTest {
         assertTrue(SemVer.parse("1.0.0-alpha")!! < SemVer.parse("1.0.0-beta")!!)
         assertNotNull(SemVer.parse("1.0.0+build5"))
     }
+
+    @Test
+    fun classifiesRelationToCurrent() {
+        val current = SemVer.parse("0.1.10")!!
+        assertEquals(VersionRelation.Current, versionRelation(current, SemVer.parse("0.1.10")!!))
+        assertEquals(VersionRelation.Newer, versionRelation(current, SemVer.parse("0.1.11")!!))
+        assertEquals(VersionRelation.Older, versionRelation(current, SemVer.parse("0.1.9")!!))
+    }
 }
