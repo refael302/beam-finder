@@ -7,6 +7,18 @@ data class UpdateInfo(
     val downloadUrl: String? = null,
 )
 
+/** How a catalog entry relates to the running app version. */
+enum class VersionRelation {
+    Current,
+    Newer,
+    Older,
+}
+
+data class ReleaseEntry(
+    val info: UpdateInfo,
+    val relation: VersionRelation,
+)
+
 sealed interface UpdateResult {
     data object UpToDate : UpdateResult
     data class Available(val info: UpdateInfo) : UpdateResult
@@ -16,8 +28,17 @@ sealed interface UpdateResult {
     data class Error(val message: String) : UpdateResult
 }
 
+sealed interface ReleaseListResult {
+    data class Ok(val releases: List<ReleaseEntry>) : ReleaseListResult
+
+    /** This distribution does not self-update (e.g. Google Play). */
+    data object NotSupported : ReleaseListResult
+    data class Error(val message: String) : ReleaseListResult
+}
+
 interface UpdateChecker {
     suspend fun check(currentVersion: String): UpdateResult
+    suspend fun listReleases(currentVersion: String): ReleaseListResult
 }
 
 sealed interface InstallProgress {
@@ -40,6 +61,7 @@ sealed interface InstallResult {
 object InstallErrorCodes {
     const val CANCELLED = "install_cancelled"
     const val SIGNATURE = "signature_mismatch"
+    const val DOWNGRADE_UNSUPPORTED = "downgrade_unsupported"
 }
 
 interface UpdateInstaller {
@@ -47,4 +69,11 @@ interface UpdateInstaller {
         info: UpdateInfo,
         onProgress: (InstallProgress) -> Unit = {},
     ): InstallResult
+}
+
+/** Classifies [candidate] against the running [current] version. */
+fun versionRelation(current: SemVer, candidate: SemVer): VersionRelation = when {
+    candidate == current -> VersionRelation.Current
+    candidate > current -> VersionRelation.Newer
+    else -> VersionRelation.Older
 }
