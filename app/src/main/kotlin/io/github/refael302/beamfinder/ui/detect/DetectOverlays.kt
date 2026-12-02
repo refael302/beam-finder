@@ -115,7 +115,7 @@ fun Modifier.pinchToZoom(onZoom: (Float) -> Unit): Modifier = pointerInput(Unit)
  * Full-width guide line marking the lens/height reference. VISUAL ONLY: detection scans the
  * whole frame. When unlocked, a one-finger vertical drag anywhere on the preview moves the line
  * (pinch zoom stays two-finger). Locking is a separate fixed control — see [GuideLockButton].
- * Draw this in an LTR subtree.
+ * Double-tap on the preview calls [onDoubleTap] (dim-screen toggle). Draw this in an LTR subtree.
  */
 @Composable
 fun GuideOverlay(
@@ -124,10 +124,12 @@ fun GuideOverlay(
     lineColor: Color,
     onDrag: (Float) -> Unit,
     onDragEnd: () -> Unit,
+    onDoubleTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val heightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+        val latestOnDoubleTap by rememberUpdatedState(onDoubleTap)
 
         Canvas(Modifier.fillMaxSize()) {
             val y = guideY * size.height
@@ -141,50 +143,59 @@ fun GuideOverlay(
             )
         }
 
-        if (!locked) {
-            val latestGuide by rememberUpdatedState(guideY)
-            val latestOnDrag by rememberUpdatedState(onDrag)
-            val latestOnDragEnd by rememberUpdatedState(onDragEnd)
-            var dragY by remember { mutableFloatStateOf(guideY) }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .pointerInput(heightPx) {
-                        val touchSlop = viewConfiguration.touchSlop
-                        awaitEachGesture {
-                            // Skip downs already taken by controls drawn above (lock, zoom, pills).
-                            val down = awaitFirstDown(requireUnconsumed = true)
-                            dragY = latestGuide
-                            var dragging = false
-                            var totalDy = 0f
-                            val pointerId = down.id
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                // Leave two-finger pinches to [pinchToZoom] on the parent.
-                                if (event.changes.count { it.pressed } >= 2) {
-                                    if (dragging) latestOnDragEnd()
-                                    return@awaitEachGesture
+        // Double-tap always; vertical drag only when the guide is unlocked. Parallel pointerInput
+        // modifiers share the stream so a quick double-tap does not fight a drag past touch-slop.
+        val latestGuide by rememberUpdatedState(guideY)
+        val latestOnDrag by rememberUpdatedState(onDrag)
+        val latestOnDragEnd by rememberUpdatedState(onDragEnd)
+        var dragY by remember { mutableFloatStateOf(guideY) }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTapGestures(onDoubleTap = { latestOnDoubleTap() })
+                }
+                .then(
+                    if (locked) {
+                        Modifier
+                    } else {
+                        Modifier.pointerInput(heightPx) {
+                            val touchSlop = viewConfiguration.touchSlop
+                            awaitEachGesture {
+                                // Skip downs already taken by controls drawn above (lock, zoom, pills).
+                                val down = awaitFirstDown(requireUnconsumed = true)
+                                dragY = latestGuide
+                                var dragging = false
+                                var totalDy = 0f
+                                val pointerId = down.id
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    // Leave two-finger pinches to [pinchToZoom] on the parent.
+                                    if (event.changes.count { it.pressed } >= 2) {
+                                        if (dragging) latestOnDragEnd()
+                                        return@awaitEachGesture
+                                    }
+                                    val change = event.changes.firstOrNull { it.id == pointerId }
+                                        ?: break
+                                    if (!change.pressed) {
+                                        if (dragging) latestOnDragEnd()
+                                        break
+                                    }
+                                    val dy = change.position.y - change.previousPosition.y
+                                    if (!dragging) {
+                                        totalDy += dy
+                                        if (abs(totalDy) < touchSlop) continue
+                                        dragging = true
+                                    }
+                                    dragY = (dragY + dy / heightPx).coerceIn(0f, 1f)
+                                    latestOnDrag(dragY)
+                                    change.consume()
                                 }
-                                val change = event.changes.firstOrNull { it.id == pointerId }
-                                    ?: break
-                                if (!change.pressed) {
-                                    if (dragging) latestOnDragEnd()
-                                    break
-                                }
-                                val dy = change.position.y - change.previousPosition.y
-                                if (!dragging) {
-                                    totalDy += dy
-                                    if (abs(totalDy) < touchSlop) continue
-                                    dragging = true
-                                }
-                                dragY = (dragY + dy / heightPx).coerceIn(0f, 1f)
-                                latestOnDrag(dragY)
-                                change.consume()
                             }
                         }
                     },
-            )
-        }
+                ),
+        )
     }
 }
 
@@ -339,8 +350,8 @@ fun LevelMeter(
 
 /**
  * Dim-screen mode chrome: minimum brightness, hidden system bars, back blocked, and a top-bar
- * scrim. Double-tap anywhere to unlock. Does not paint over the camera area — [DetectContent]
- * fills that with black so the level meter and guide line can stay visible on top.
+ * scrim. Double-tap anywhere to toggle dim off. Does not paint over the camera area —
+ * [DetectContent] fills that with black so the level meter and guide line can stay visible on top.
  */
 @Composable
 fun PocketOverlay(onUnlock: () -> Unit) {
