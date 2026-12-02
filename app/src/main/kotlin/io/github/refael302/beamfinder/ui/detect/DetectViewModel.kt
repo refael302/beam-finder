@@ -175,6 +175,8 @@ class DetectViewModel(
 
     fun setPocket(active: Boolean) = _session.update { it.copy(pocketActive = active) }
 
+    fun togglePocket() = _session.update { it.copy(pocketActive = !it.pocketActive) }
+
     fun onGuideDrag(y: Float) {
         if (settings.value.guideLocked) return
         guideAutoLockJob?.cancel()

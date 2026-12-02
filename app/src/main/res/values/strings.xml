@@ -127,7 +127,7 @@
     <string name="help_detect_exposure_title">Exposure button</string>
     <string name="help_detect_exposure">Above the topic buttons: each tap cycles exposure Normal, Low, Very low. Lower exposure reduces bloom from bright beams so a stronger dazzle can still measure higher. Applies immediately and is remembered.</string>
     <string name="help_detect_calibrate">Under Actions: recalibrates ambient baseline. Keep the beam out of view while calibrating.</string>
-    <string name="help_detect_pocket">Under Actions: dims the screen and hides system bars for discreet use. The level meter and guide line stay visible. Double-tap to unlock.</string>
+    <string name="help_detect_pocket">Under Actions, or double-tap the preview: dims the screen and hides system bars for discreet use. The level meter and guide line stay visible. Double-tap again to unlock.</string>
     <string name="help_detect_debug">Under Advanced: shows raw detection metrics on the preview for diagnostics.</string>
     <string name="help_detect_settings">Gear in the Detect top bar opens Settings without returning to the menu.</string>
     <string name="help_section_settings">Settings</string>
