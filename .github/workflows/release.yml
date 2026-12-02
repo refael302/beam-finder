@@ -47,12 +47,8 @@ jobs:
           body: |
             Beam Finder ${{ steps.apk.outputs.version }}
 
-            - New exposure button on Detect: Normal / Low / Very low (replaces the exposure and focus lock buttons)
-            - Zoom uses CameraX on the locked physical lens
-            - Level meter and guide line stay visible in dim-screen mode
-            - Fixed invisible Detect control icons in light theme
-            - Continuous autofocus is forced on
-            - About can install older GitHub releases
+            - Double-tap on the Detect preview toggles dim-screen mode on and off
+            - Guide line stays visible near the top edge in dim-screen mode (the top scrim is removed)
 
             If you are on an earlier build: About → Check for update.
         env:
