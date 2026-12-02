@@ -28,17 +28,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -338,9 +333,9 @@ fun LevelMeter(
 }
 
 /**
- * Dim-screen mode chrome: minimum brightness, hidden system bars, back blocked, and a top-bar
- * scrim. Double-tap anywhere to unlock. Does not paint over the camera area — [DetectContent]
- * fills that with black so the level meter and guide line can stay visible on top.
+ * Dim-screen mode chrome: minimum brightness, hidden system bars, back blocked. Double-tap anywhere
+ * to unlock. Paints nothing over the camera area: the guide line and level meter sit under this
+ * layer and must stay visible wherever they are placed, including near the top edge.
  */
 @Composable
 fun PocketOverlay(onUnlock: () -> Unit) {
@@ -375,16 +370,6 @@ fun PocketOverlay(onUnlock: () -> Unit) {
             },
         contentAlignment = Alignment.BottomCenter,
     ) {
-        // Cover the translucent top bar / status area; camera overlays stay visible below.
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .align(Alignment.TopCenter)
-                .background(Color.Black),
-        ) {
-            Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-            Spacer(Modifier.height(TOP_APP_BAR_HEIGHT))
-        }
         Text(
             stringResource(R.string.detect_pocket_unlock_hint),
             color = Color.White.copy(alpha = 0.25f),
@@ -454,7 +439,5 @@ fun CameraPermissionGate(
 }
 
 private val LOCK_BUTTON = 44.dp
-/** Matches Material3 small [androidx.compose.material3.TopAppBar] container height. */
-private val TOP_APP_BAR_HEIGHT = 64.dp
 /** Near-minimum; exactly 0 turns the backlight fully off on some devices. */
 private const val POCKET_BRIGHTNESS = 0.01f
