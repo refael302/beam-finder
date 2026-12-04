@@ -5,7 +5,6 @@ Goal: avoid “still at max” after moving away from a stronger dazzle, by meas
 ## Open
 
 - [x] Reduce camera saturation during detect: exposure is now a manual 3-level button (Normal / Low / Very low) on the detect screen (default Very low); no automatic dimming
-- [ ] Calibrate bar + beeps to the session peak (`full` = strongest measured intensity in the session); weaker positions fall below max automatically
 - [ ] End discovery session after ~10 seconds with no detection (today: 30s)
 
 ## Notes
