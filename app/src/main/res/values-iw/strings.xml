@@ -48,7 +48,11 @@
     <string name="setting_vibrate">רטט</string>
     <string name="setting_audio_stream">ערוץ שמע</string>
     <string name="setting_language">שפה</string>
-
+    <string name="settings_section_idle">שינה וסוללה</string>
+    <string name="setting_idle_sleep">שינה אחרי חוסר תנועה</string>
+    <string name="setting_motion_sensitivity">רגישות לתנועה</string>
+    <string name="setting_pocket_sleep">שינה בכיס</string>
+    <string name="seconds_format">%1$d שנ׳</string>
     <string name="color_red">אדום</string>
     <string name="color_green">ירוק</string>
     <string name="beep_pulse">פעימה</string>
@@ -131,5 +135,9 @@
     <string name="help_setting_beep_style">סגנון הצליל כשמזוהה קרן.</string>
     <string name="help_setting_audio_stream">ערוץ התראה (יכול לנגן גם במצב שקט במכשירים רבים) או ערוץ מדיה. עוצמה דרך מקשי הווליום במכשיר.</string>
     <string name="help_setting_vibrate">רטט מסונכרן עם הצפצופים. כבוי כברירת מחדל בהתקנה חדשה.</string>
+    <string name="help_setting_idle_sleep">אחרי מספר השניות שנבחר בלי תנועה, הזיהוי נכנס לשינה: המסך מתעמעם, המצלמה, הזיהוי, הצפצופים והרטט נעצרים. הרם או הטה את הטלפון, או לחץ לחיצה כפולה על המסך כדי לחזור. כבוי מכבה את השינה. השינה לא פעילה בזמן שזוהתה קרן, צליל מתנגן או שהמכשיר מתכייל.</string>
+    <string name="help_setting_motion_sensitivity">כמה תזוזה קטנה נחשבת לתנועה. ערך גבוה: הטלפון צריך להיות יציב יותר כדי להירדם, והוא מתעורר מהר יותר. ערך נמוך: רק תזוזה ברורה מעירה.</string>
+    <string name="help_setting_pocket_sleep">נכנס לשינה מיד כשהטלפון בכיס (קרוב למשהו וחשוך). מתעורר כשהטלפון יוצא מהכיס. תנועה בתוך הכיס לא מעירה אותו.</string>
+    <string name="help_detect_idle">שינה: כשהטלפון לא זז למשך הזמן שנבחר, המסך מתעמעם והמצלמה נעצרת. הרם את הטלפון או לחץ לחיצה כפולה כדי לחזור. הגדרות: שינה וסוללה.</string>
     <string name="help_setting_language">שפת האפליקציה: ברירת מערכת, עברית או אנגלית.</string>
 </resources>

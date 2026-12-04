@@ -124,8 +124,8 @@ fun DetectScreen(
         }
         // Gesture + brightness chrome above the Scaffold; meter/guide stay visible underneath.
         // Double-tap on the preview (GuideOverlay) turns dim on; double-tap here turns it off.
-        if (session.pocketActive) {
-            PocketOverlay(onUnlock = viewModel::togglePocket)
+        if (session.dimmed) {
+            PocketOverlay(onUnlock = viewModel::onDoubleTap, blockBack = session.pocketActive)
         }
     }
 }
@@ -185,8 +185,13 @@ private fun DetectContent(
         onStopOrDispose { viewModel.onInactive() }
     }
 
-    LaunchedEffect(s.cameraFacing, lifecycleOwner) {
+    // Idle sleep releases the camera entirely; waking binds it again with the same facing.
+    LaunchedEffect(s.cameraFacing, lifecycleOwner, session.idle) {
         status = CameraStatus.Starting
+        if (session.idle) {
+            controller.unbind()
+            return@LaunchedEffect
+        }
         status = try {
             controller.bind(lifecycleOwner, previewView, s.cameraFacing, viewModel.analyzer)
             viewModel.analyzer.mirrored = controller.boundFacing == CameraFacing.Front
@@ -221,7 +226,7 @@ private fun DetectContent(
                 AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
 
                 // Pocket dim fill sits under the meter + guide so those stay visible while dimmed.
-                if (session.pocketActive) {
+                if (session.dimmed) {
                     Box(Modifier.fillMaxSize().background(Color.Black))
                 }
 
@@ -242,7 +247,7 @@ private fun DetectContent(
                         .padding(start = 12.dp),
                 )
 
-                if (!session.pocketActive) {
+                if (!session.dimmed) {
                     StatusBanner(
                         status,
                         detection,
@@ -285,7 +290,7 @@ private fun DetectContent(
 
         Box {
             Controls(viewModel, session)
-            if (session.pocketActive) {
+            if (session.dimmed) {
                 Box(
                     Modifier
                         .matchParentSize()

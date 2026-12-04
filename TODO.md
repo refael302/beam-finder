@@ -14,18 +14,29 @@ Goal: avoid “still at max” after moving away from a stronger dazzle, by meas
 
 # TODO — Idle sleep on Detect (battery)
 
-Goal: when the phone is still for a while, keep the app running but save battery: dim the screen to minimum, unbind the camera, stop analysis, beeps and haptics. Resume on motion or touch.
+Goal: when the phone rests (or sits in a pocket) for a while, keep the app running but save battery: dim the screen, release the camera, stop analysis, beeps and haptics. Resume on a lift/movement, a pocket exit, or a double-tap.
+
+Decisions:
+- Still = low sensor noise for `idleSleepSeconds` (default 10, options Off / 10 / 20 / 30 / 60). Works in any orientation (flat, upright, tilted).
+- Wake = deviation from the rest reading held for ~400 ms (ignores single spikes). Double-tap always wakes.
+- Pocket = proximity near + ambient light at or below ~5 lux for ~3 s. Motion does not wake a pocket sleep; the phone leaving the pocket (proximity far) does.
+- Never sleep while a beam is detected, a beep/tone plays, or calibration runs.
+- Manual dim (pocket mode) and idle sleep combine: waking from idle restores the manual dim state as it was.
+- Motion sensitivity: one 0..100 slider (default 50) that tunes both the still and wake thresholds.
+
+## Done (code; thresholds are initial estimates)
+
+- [x] `:detection`: pure `IdleStateMachine` with injected `Clock` and unit tests, `IdleModel` maps settings to thresholds (SSOT), same pattern as `BeepStateMachine`
+- [x] Gyroscope counts as motion (rotation barely changes linear acceleration)
+- [x] `app`: `MotionMonitor` wraps `SensorManager` (accelerometer, gyroscope, proximity, light), registered only while Detect is active
+- [x] `DetectViewModel`: `idle` flag in `DetectSessionState`; idle = `beepEngine.stop()` + `analyzer.clear()`; wake = `recalibrate()` + `beepEngine.start()`; idle is blocked while a beam is detected, a beep plays, or calibration runs
+- [x] `DetectScreen`: camera unbound while idle and rebound on wake; idle reuses `PocketOverlay` for the dim layer (back stays usable unless manual pocket dim is on)
+- [x] Settings: `idleSleepSeconds` (default 10), `motionSensitivity` (default 50), `pocketSleep` (default on); strings in `values` and `values-iw`; Help entries added
+- [x] Do not switch the system screen off: the screen dims with the existing overlay and `KeepScreenOn` stays
 
 ## Open
 
-- [ ] Measure battery A/B (30 min sitting, with and without the mode) before tuning defaults; the savings figures so far are estimates
-- [ ] `:detection`: pure `IdleStateMachine` (accel + gyro magnitude, beam-present flag, injected `Clock`) with unit tests, same pattern as `BeepStateMachine`
-- [ ] Gyroscope is required: rotating the phone barely changes linear acceleration, so pans must count as motion
-- [ ] Never enter idle while a beam is detected, the beep/tone is active, or calibration is running
-- [ ] `app`: `MotionMonitor` wrapping `SensorManager` (`TYPE_LINEAR_ACCELERATION`, `TYPE_GYROSCOPE`), registered only while Detect is active
-- [ ] `DetectViewModel`: `idle` flag in `DetectSessionState`; enter idle = `beepEngine.stop()` + `analyzer.clear()`; leave idle = `recalibrate()` + `beepEngine.start()`
-- [ ] `DetectScreen`: bind/unbind the camera on the `idle` flag (today it binds once per camera facing); reuse `PocketOverlay` for the dim layer
-- [ ] Wake on motion or on any touch on the screen
-- [ ] Setting `AppSettings.idleSleepSeconds` (Off / 10 / 15 / 30 / 60, default 15), strings in `values` and `values-iw`
-- [ ] Tune motion thresholds on a real device
-- [ ] Do not switch the system screen off: the app cannot wake the screen on motion, and a screen-off Activity stops the camera
+- [ ] Measure battery A/B (30 min resting, with and without the mode) before tuning defaults; the savings figures so far are estimates
+- [ ] Tune the motion thresholds and the sensitivity default (50) on a real device, including a hand-held steady aim (must not sleep while searching)
+- [ ] Tune the pocket thresholds (lux 5, hold 3 s) on a real device; check that the proximity sensor reports only near/far on that phone
+- [ ] Phones without a proximity or light sensor: pocket sleep is inactive, still sleep still works (verify on one such device if available)

@@ -8,9 +8,14 @@ import io.github.refael302.beamfinder.camera.CameraTuning
 import io.github.refael302.beamfinder.camera.LaserAnalyzer
 import io.github.refael302.beamfinder.detection.pipeline.DetectionResult
 import io.github.refael302.beamfinder.detection.pipeline.IntensityPipeline
+import io.github.refael302.beamfinder.detection.beep.Clock
+import io.github.refael302.beamfinder.detection.idle.IdleModel
+import io.github.refael302.beamfinder.detection.idle.IdleStateMachine
+import io.github.refael302.beamfinder.detection.idle.MotionSample
 import io.github.refael302.beamfinder.detection.scoring.BeamHue
 import io.github.refael302.beamfinder.detection.sensitivity.AutoSensitivityTuner
 import io.github.refael302.beamfinder.detection.sensitivity.SensitivityModel
+import io.github.refael302.beamfinder.sensors.MotionMonitor
 import io.github.refael302.beamfinder.settings.AppSettings
 import io.github.refael302.beamfinder.settings.BeamColor
 import io.github.refael302.beamfinder.settings.CameraFacing
@@ -46,11 +51,17 @@ data class DetectSessionState(
     val sensitivityAuto: Boolean = true,
     /** Guide Y while the user is dragging (persisted on release); null when idle. */
     val draggingGuideY: Float? = null,
-)
+    /** Idle sleep: camera released, outputs quiet. Screen is dimmed while idle. */
+    val idle: Boolean = false,
+) {
+    /** Screen dim layer is shown (manual pocket dim or idle sleep). */
+    val dimmed: Boolean get() = pocketActive || idle
+}
 
 class DetectViewModel(
     private val repository: SettingsRepository,
     private val beepEngine: BeepEngine,
+    private val motion: MotionMonitor,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings> = repository.settings
@@ -74,6 +85,22 @@ class DetectViewModel(
     /** Cancels the pending auto-lock after the last guide interaction. */
     private var guideAutoLockJob: Job? = null
 
+    /** Idle sleep rules live in :detection; this VM only applies its transitions to the outputs. */
+    private val idleMachine = IdleStateMachine(
+        config = IdleModel.config(
+            AppSettings.Default.idleSleepSeconds,
+            AppSettings.Default.motionSensitivity,
+            AppSettings.Default.pocketSleep,
+        ),
+        clock = Clock { SystemClock.elapsedRealtime() },
+    )
+
+    private val motionListener = object : MotionMonitor.Listener {
+        override fun onMotion(sample: MotionSample) = feedIdle { this.onMotion(sample) }
+        override fun onProximity(near: Boolean) = feedIdle { this.onProximity(near) }
+        override fun onLight(lux: Float) = feedIdle { this.onLight(lux) }
+    }
+
     init {
         viewModelScope.launch {
             settings.collect { s ->
@@ -81,10 +108,18 @@ class DetectViewModel(
                 analyzer.hue = s.beamColor.toHue()
                 pipeline.thresholds = SensitivityModel.thresholds(s.sensitivity)
                 beepEngine.configure(s)
+                idleMachine.config = IdleModel.config(s.idleSleepSeconds, s.motionSensitivity, s.pocketSleep)
                 if (s.guideLocked) {
                     guideAutoLockJob?.cancel()
                     guideAutoLockJob = null
                 }
+            }
+        }
+        // Never sleep while a beam is in view, a beep/tone is playing, or calibration runs.
+        viewModelScope.launch {
+            detection.collect { r ->
+                val start = thresholds.value.startThreshold
+                idleMachine.canSleep = !r.calibrating && !r.detected && r.intensity < start
             }
         }
         // A different colour or camera invalidates the ambient baseline.
@@ -112,12 +147,15 @@ class DetectViewModel(
         exposureLevel = s.exposureLevel,
     )
 
-    /** Detect screen visible with camera permission: start calibration and audio. */
+    /** Detect screen visible with camera permission: start calibration, audio and motion sensing. */
     fun onActive() {
         if (active) return
         active = true
-        pipeline.recalibrate()
-        beepEngine.start(viewModelScope)
+        idleMachine.reset()
+        // Leaving Detect while idle must not come back dimmed; the camera rebinds on the flag change.
+        _session.update { it.copy(idle = false) }
+        resumeOutputs()
+        if (idleMachine.config.sleepAfterMs > 0) motion.start(motionListener)
         if (!settings.value.guideLocked) scheduleGuideAutoLock()
     }
 
@@ -127,11 +165,52 @@ class DetectViewModel(
         guideAutoLockJob?.cancel()
         guideAutoLockJob = null
         autoSensitivity.reset()
+        motion.stop()
+        idleMachine.reset()
+        quietOutputs()
+    }
+
+    fun recalibrate() = pipeline.recalibrate()
+
+    /** Beeps and analysis off: shared by leaving Detect and entering idle sleep. */
+    private fun quietOutputs() {
         beepEngine.stop()
         analyzer.clear()
     }
 
-    fun recalibrate() = pipeline.recalibrate()
+    /** Calibration and beeps on: shared by entering Detect and waking from idle sleep. */
+    private fun resumeOutputs() {
+        pipeline.recalibrate()
+        beepEngine.start(viewModelScope)
+    }
+
+    /** Applies the idle machine's state to the session and outputs, only on a change. */
+    private fun syncIdle() {
+        val idleNow = idleMachine.isIdle
+        if (_session.value.idle == idleNow) return
+        _session.update { it.copy(idle = idleNow) }
+        if (idleNow) quietOutputs() else resumeOutputs()
+    }
+
+    /** Feeds a sensor event to the idle machine while Detect is visible. */
+    private inline fun feedIdle(block: IdleStateMachine.() -> Unit) {
+        if (!active) return
+        idleMachine.block()
+        syncIdle()
+    }
+
+    /**
+     * Double-tap on the dimmed screen: wakes from idle sleep (manual dim stays as it was),
+     * otherwise toggles the manual dim as before.
+     */
+    fun onDoubleTap() {
+        if (idleMachine.isIdle) {
+            idleMachine.onDoubleTap()
+            syncIdle()
+        } else {
+            togglePocket()
+        }
+    }
 
     fun setLinearZoom(value: Float) = _session.update { it.copy(linearZoom = value.coerceIn(0f, 1f)) }
 
@@ -246,6 +325,7 @@ class DetectViewModel(
     }
 
     override fun onCleared() {
+        motion.stop()
         beepEngine.stop()
     }
 

@@ -51,6 +51,7 @@ fun HelpScreen(onBack: () -> Unit) {
             HelpItem(R.string.help_detect_exposure_title, R.string.help_detect_exposure)
             HelpItem(R.string.detect_calibrate, R.string.help_detect_calibrate)
             HelpItem(R.string.detect_pocket, R.string.help_detect_pocket)
+            HelpItem(R.string.settings_section_idle, R.string.help_detect_idle)
             HelpItem(R.string.detect_debug, R.string.help_detect_debug)
             HelpItem(R.string.menu_settings, R.string.help_detect_settings)
 
@@ -58,6 +59,9 @@ fun HelpScreen(onBack: () -> Unit) {
             HelpItem(R.string.setting_beep_style, R.string.help_setting_beep_style)
             HelpItem(R.string.setting_audio_stream, R.string.help_setting_audio_stream)
             HelpItem(R.string.setting_vibrate, R.string.help_setting_vibrate)
+            HelpItem(R.string.setting_idle_sleep, R.string.help_setting_idle_sleep)
+            HelpItem(R.string.setting_motion_sensitivity, R.string.help_setting_motion_sensitivity)
+            HelpItem(R.string.setting_pocket_sleep, R.string.help_setting_pocket_sleep)
             HelpItem(R.string.setting_language, R.string.help_setting_language)
         }
     }

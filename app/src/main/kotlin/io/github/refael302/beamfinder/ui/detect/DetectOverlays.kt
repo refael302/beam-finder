@@ -349,7 +349,7 @@ fun LevelMeter(
  * this layer and must stay visible wherever they are placed, including near the top edge.
  */
 @Composable
-fun PocketOverlay(onUnlock: () -> Unit) {
+fun PocketOverlay(onUnlock: () -> Unit, blockBack: Boolean = true) {
     val activity = LocalActivity.current
     DisposableEffect(activity) {
         val window = activity?.window
@@ -370,7 +370,8 @@ fun PocketOverlay(onUnlock: () -> Unit) {
             }
         }
     }
-    BackHandler { /* swallow back while in the pocket */ }
+    // Manual pocket dim swallows back; idle sleep does not, so the user can always leave.
+    BackHandler(enabled = blockBack) { /* swallow back while in the pocket */ }
 
     val unlock by rememberUpdatedState(onUnlock)
     Box(

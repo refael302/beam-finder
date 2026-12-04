@@ -48,7 +48,11 @@
     <string name="setting_vibrate">Vibrate</string>
     <string name="setting_audio_stream">Audio stream</string>
     <string name="setting_language">Language</string>
-
+    <string name="settings_section_idle">Sleep and battery</string>
+    <string name="setting_idle_sleep">Sleep after no movement</string>
+    <string name="setting_motion_sensitivity">Motion sensitivity</string>
+    <string name="setting_pocket_sleep">Sleep in pocket</string>
+    <string name="seconds_format">%1$d s</string>
     <string name="color_red">Red</string>
     <string name="color_green">Green</string>
     <string name="beep_pulse">Pulse</string>
@@ -134,5 +138,9 @@
     <string name="help_setting_beep_style">Sound style used when a beam is detected.</string>
     <string name="help_setting_audio_stream">Alarm stream (can play over silent mode on many devices) or media stream. Use the device volume keys for loudness.</string>
     <string name="help_setting_vibrate">Vibrate in sync with beeps. Off by default on a fresh install.</string>
+    <string name="help_setting_idle_sleep">After this many seconds without handling, Detect sleeps: the screen dims, the camera, detection, beeps and vibration pause. Lift or tilt the phone or double-tap the screen to resume. Off turns sleep off. Not used while a beam is detected, a beep is playing, or calibration runs.</string>
+    <string name="help_setting_motion_sensitivity">How small a movement counts. Higher: the phone must be steadier to sleep, and wakes sooner. Lower: only clear movement wakes it.</string>
+    <string name="help_setting_pocket_sleep">Sleeps at once when the phone is in a pocket (close to something and dark). It wakes when the phone leaves the pocket. Movement inside a pocket does not wake it.</string>
+    <string name="help_detect_idle">Idle sleep: when the phone is still for the chosen time, the screen dims and the camera pauses. Lift the phone or double-tap to resume. Settings: Sleep and battery.</string>
     <string name="help_setting_language">App language: system default, Hebrew, or English.</string>
 </resources>

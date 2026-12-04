@@ -39,6 +39,9 @@ class SettingsRepository(context: Context) {
         val exposureLevel = stringPreferencesKey("exposure_level")
         val guideLineY = floatPreferencesKey("guide_line_y")
         val guideLocked = booleanPreferencesKey("guide_locked")
+        val idleSleepSeconds = intPreferencesKey("idle_sleep_seconds")
+        val motionSensitivity = intPreferencesKey("motion_sensitivity")
+        val pocketSleep = booleanPreferencesKey("pocket_sleep")
     }
 
     private fun Preferences.toSettings(): AppSettings {
@@ -55,6 +58,9 @@ class SettingsRepository(context: Context) {
             exposureLevel = readExposureLevel(d.exposureLevel),
             guideLineY = this[Keys.guideLineY] ?: d.guideLineY,
             guideLocked = this[Keys.guideLocked] ?: d.guideLocked,
+            idleSleepSeconds = this[Keys.idleSleepSeconds] ?: d.idleSleepSeconds,
+            motionSensitivity = this[Keys.motionSensitivity] ?: d.motionSensitivity,
+            pocketSleep = this[Keys.pocketSleep] ?: d.pocketSleep,
         ).sanitized()
     }
 
@@ -70,6 +76,9 @@ class SettingsRepository(context: Context) {
         this[Keys.exposureLevel] = s.exposureLevel.name
         this[Keys.guideLineY] = s.guideLineY
         this[Keys.guideLocked] = s.guideLocked
+        this[Keys.idleSleepSeconds] = s.idleSleepSeconds
+        this[Keys.motionSensitivity] = s.motionSensitivity
+        this[Keys.pocketSleep] = s.pocketSleep
     }
 
     /** New key wins; otherwise migrate the old boolean (true -> VeryLow, false -> Normal). */

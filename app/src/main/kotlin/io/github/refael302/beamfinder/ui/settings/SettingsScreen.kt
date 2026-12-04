@@ -14,10 +14,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -26,9 +30,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.refael302.beamfinder.R
 import io.github.refael302.beamfinder.settings.AppLanguage
+import io.github.refael302.beamfinder.settings.AppSettings
 import io.github.refael302.beamfinder.settings.AudioStream
 import io.github.refael302.beamfinder.settings.BeepStyle
 import io.github.refael302.beamfinder.ui.AppViewModelProvider
+import kotlin.math.roundToInt
 import io.github.refael302.beamfinder.ui.components.BeamTopBar
 
 @Composable
@@ -68,6 +74,26 @@ fun SettingsScreen(
                 onChange = { v -> viewModel.update { it.copy(vibrate = v) } },
             )
 
+            SectionHeader(R.string.settings_section_idle)
+            ChoiceRow(
+                title = stringResource(R.string.setting_idle_sleep),
+                options = AppSettings.IDLE_SLEEP_OPTIONS,
+                selected = s.idleSleepSeconds,
+                label = { if (it == 0) stringResource(R.string.off) else stringResource(R.string.seconds_format, it) },
+                onSelect = { v -> viewModel.update { it.copy(idleSleepSeconds = v) } },
+            )
+            SliderRow(
+                title = stringResource(R.string.setting_motion_sensitivity),
+                value = s.motionSensitivity,
+                range = AppSettings.MOTION_SENSITIVITY_RANGE,
+                onCommit = { v -> viewModel.update { it.copy(motionSensitivity = v) } },
+            )
+            SwitchRow(
+                title = stringResource(R.string.setting_pocket_sleep),
+                checked = s.pocketSleep,
+                onChange = { v -> viewModel.update { it.copy(pocketSleep = v) } },
+            )
+
             SectionHeader(R.string.settings_section_general)
             ChoiceRow(
                 title = stringResource(R.string.setting_language),
@@ -89,6 +115,25 @@ private fun SectionHeader(titleRes: Int) {
             color = MaterialTheme.colorScheme.primary,
         )
         HorizontalDivider(Modifier.padding(top = 4.dp))
+    }
+}
+
+/** Integer slider; the value commits when the finger lifts, like the Detect sensitivity slider. */
+@Composable
+private fun SliderRow(title: String, value: Int, range: IntRange, onCommit: (Int) -> Unit) {
+    var local by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(local.roundToInt().toString(), style = MaterialTheme.typography.bodyLarge)
+        }
+        Slider(
+            value = local,
+            onValueChange = { local = it },
+            onValueChangeFinished = { onCommit(local.roundToInt()) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            steps = range.last - range.first - 1,
+        )
     }
 }
 

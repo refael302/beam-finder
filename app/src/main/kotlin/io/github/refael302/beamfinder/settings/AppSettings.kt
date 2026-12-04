@@ -46,16 +46,27 @@ data class AppSettings(
     /** Guide line vertical position, 0..1 of frame height */
     val guideLineY: Float = 0.5f,
     val guideLocked: Boolean = false,
+    /** Seconds without handling before Detect sleeps (dims, releases camera). One of [IDLE_SLEEP_OPTIONS]; 0 = off. */
+    val idleSleepSeconds: Int = 10,
+    /** 0..100: higher = small movements count as handling (sleeps stricter, wakes sooner). */
+    val motionSensitivity: Int = 50,
+    /** Sleep when the phone is in a pocket (proximity near + dark). Needs idle sleep on. */
+    val pocketSleep: Boolean = true,
 ) {
     /** Clamps all ranged values. */
     fun sanitized(): AppSettings = copy(
         sensitivity = sensitivity.coerceIn(SENSITIVITY_RANGE),
         volume = volume.coerceIn(0f, 1f),
         guideLineY = guideLineY.coerceIn(0f, 1f),
+        idleSleepSeconds = if (idleSleepSeconds in IDLE_SLEEP_OPTIONS) idleSleepSeconds else Default.idleSleepSeconds,
+        motionSensitivity = motionSensitivity.coerceIn(MOTION_SENSITIVITY_RANGE),
     )
 
     companion object {
         val Default = AppSettings()
         val SENSITIVITY_RANGE = 0..100
+        val MOTION_SENSITIVITY_RANGE = 0..100
+        /** Idle sleep choices in seconds; 0 turns idle sleep off. */
+        val IDLE_SLEEP_OPTIONS = listOf(0, 10, 20, 30, 60)
     }
 }

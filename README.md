@@ -10,7 +10,7 @@ Android app that uses the camera to find laser beams and signals proximity with 
 
 | Module | Description |
 |--------|-------------|
-| `:detection` | Pure JVM Kotlin (no Android deps): frame model + band extraction, rotation-aware `CoordinateMapper`, `ColorLaserScorer`, ambient calibration, `IntensityPipeline`, `SensitivityModel`, `BeepStateMachine` |
+| `:detection` | Pure JVM Kotlin (no Android deps): frame model + band extraction, rotation-aware `CoordinateMapper`, `ColorLaserScorer`, ambient calibration, `IntensityPipeline`, `SensitivityModel`, `BeepStateMachine`, `IdleStateMachine` / `IdleModel` (idle sleep) |
 | `:app` | Android app; product flavors `github` and `play` (dimension `distribution`) |
 
 ## Status
